@@ -240,6 +240,9 @@ class Document(Base):
     media_type: Mapped[str | None] = mapped_column(String(64))
     # Only for uploaded files: a short description of the whole file.
     summary: Mapped[str | None] = mapped_column(Text)
+    # Prompt injection found while indexing ("suspicious" or "malicious"); None if
+    # clean, not scanned (defense off) or indexed before the scan existed.
+    injection_risk: Mapped[str | None] = mapped_column(String(16))
     content: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

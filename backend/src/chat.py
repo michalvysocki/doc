@@ -30,6 +30,13 @@ from .outline import (
     format_outline_with_progress,
     required_titles,
 )
+from .prompt_guard import (
+    TOOLS_LIMITED_NOTE,
+    defense_enabled,
+    is_tainted,
+    limit_tools,
+    with_data_rule,
+)
 from .schemas import (
     AttachmentOut,
     ChatMessageOut,
@@ -407,7 +414,7 @@ def build_topic_chat_messages(
     )
 
     sections = [
-        TOPIC_CHAT_SYSTEM_PROMPT,
+        with_data_rule(TOPIC_CHAT_SYSTEM_PROMPT),
         f"COURSE: {topic.course_title}",
         *([f"LEARNER'S GOAL: {goal}"] if goal else []),
         *([section] if (section := format_about(about)) else []),
@@ -452,7 +459,7 @@ def build_course_chat_messages(
     progress = course.progress
     completed = f"{progress.topics_completed} / {progress.topics_total}"
     sections = [
-        COURSE_CHAT_SYSTEM_PROMPT,
+        with_data_rule(COURSE_CHAT_SYSTEM_PROMPT),
         f"COURSE: {course.title}",
         f"LEARNER'S GOAL: {course.initial_prompt}",
         *([section] if (section := format_about(about)) else []),
@@ -578,6 +585,31 @@ def _user_message(
     return add_message(conversation_id, "user", content, file_uuids)
 
 
+def _limit_if_tainted(
+    messages: list[dict[str, Any]], tools: list[dict[str, Any]], run_tool: ToolRunner
+) -> tuple[list[dict[str, Any]], ToolRunner]:
+    """
+    With the defense on, refuses calls to tools that were not offered (a model
+    may still name one). If the system prompt has suspicious materials, also
+    drops the tools that change the course at once and tells the model why.
+    """
+
+    if not defense_enabled():
+        return tools, run_tool
+    if is_tainted(messages[0]["content"]):
+        tools = limit_tools(tools)
+        messages[0]["content"] += f"\n\n{TOOLS_LIMITED_NOTE}"
+        logger.warning("Suspicious materials in the prompt: direct tools are off")
+    names = {tool["function"]["name"] for tool in tools}
+
+    def guarded(name: str, arguments: str) -> tuple[str, bool]:
+        if name not in names:
+            return f"The tool {name} is not available in this answer.", False
+        return run_tool(name, arguments)
+
+    return tools, guarded
+
+
 def _exchange(
     conversation_id: uuid.UUID,
     user_message: ChatMessageOut,
@@ -599,6 +631,7 @@ def _exchange(
 
     summary, history = _conversation_window(conversation_id)
     messages = build_messages(history, summary)
+    tools, run_tool = _limit_if_tainted(messages, tools, run_tool)
 
     image_parts = [
         image_part(*image)

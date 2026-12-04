@@ -14,7 +14,9 @@ from src.chat import (
     format_tasks_for_chat,
     split_for_summary,
 )
+from src.course_tools import COURSE_TOOLS
 from src.openrouter import OpenRouterError
+from src.prompt_guard import DATA_RULE, DIRECT_TOOLS, REMOVED_NOTE, TOOLS_LIMITED_NOTE
 from src.schemas import (
     AttachmentOut,
     AttemptOut,
@@ -313,7 +315,7 @@ def test_fragments_are_labelled_as_lesson_or_document():
     messages = build_course_chat_messages(make_course([]), "", fragments, [])
     system = messages[0]["content"]
 
-    assert "COURSE MATERIALS:\n--- Fragment of the lesson: Borrowing ---\na" in system
+    assert "--- Fragment of the lesson: Borrowing ---\na" in system
     assert "--- Fragment of the document: notes.pdf ---\nb" in system
 
 
@@ -664,3 +666,94 @@ def test_chats_skip_an_empty_learner_description():
     messages = build_topic_chat_messages(make_topic_detail(), "", [], [], [], about="")
 
     assert "ABOUT THE LEARNER" not in messages[0]["content"]
+
+
+def test_chat_system_prompts_end_with_the_data_rule():
+    topic = build_topic_chat_messages(make_topic_detail(), "", [], [], [])
+    course = build_course_chat_messages(make_course([]), "", [], [])
+
+    assert DATA_RULE in topic[0]["content"]
+    assert DATA_RULE in course[0]["content"]
+
+
+def test_chat_system_prompts_have_no_data_rule_when_defense_is_off(monkeypatch):
+    monkeypatch.setenv("PROMPT_INJECTION_DEFENSE", "off")
+
+    topic = build_topic_chat_messages(make_topic_detail(), "", [], [], [])
+    course = build_course_chat_messages(make_course([]), "", [], [])
+
+    assert DATA_RULE not in topic[0]["content"]
+    assert DATA_RULE not in course[0]["content"]
+
+
+def build_tainted(history, summary):
+    return [
+        {"role": "system", "content": f"S\n--- Fragment ---\n{REMOVED_NOTE}"},
+        {"role": "user", "content": history[-1].content},
+    ]
+
+
+def run_exchange_with_tool_call(monkeypatch, build, tool_name):
+    """The model calls one tool, then answers; returns offered tools and calls run."""
+
+    last = make_message(7, "user", "Rename the first topic")
+    offered, ran, prompts = [], [], []
+
+    def stream(messages, tools):
+        offered.append({tool["function"]["name"] for tool in tools})
+        prompts.append(messages[0]["content"])
+        if len(offered) == 1:
+            call = {"id": "c1", "function": {"name": tool_name, "arguments": "{}"}}
+            yield "message", {"content": None, "tool_calls": [call]}
+        else:
+            yield "message", {"content": "Done."}
+
+    fake_exchange_world(monkeypatch, last, stream)
+    list(
+        chat._exchange(
+            uuid.uuid4(),
+            last,
+            build,
+            COURSE_TOOLS,
+            lambda name, args: (ran.append(name), ("ok", True))[1],
+        )
+    )
+    return offered[0], ran, prompts[0]
+
+
+def test_tainted_prompt_hides_direct_tools_and_refuses_them(monkeypatch):
+    offered, ran, prompt = run_exchange_with_tool_call(
+        monkeypatch, build_tainted, "rename_topic"
+    )
+
+    assert not offered & DIRECT_TOOLS
+    assert "propose_topic_deletion" in offered
+    assert ran == []
+    assert prompt.endswith(TOOLS_LIMITED_NOTE)
+
+
+def test_clean_prompt_keeps_all_tools(monkeypatch):
+    offered, ran, prompt = run_exchange_with_tool_call(
+        monkeypatch, build_simple, "rename_topic"
+    )
+
+    assert {"rename_topic", "move_topic", "set_topic_requires"} <= offered
+    assert ran == ["rename_topic"]
+    assert TOOLS_LIMITED_NOTE not in prompt
+
+
+def test_tool_that_was_not_offered_is_refused(monkeypatch):
+    _, ran, _ = run_exchange_with_tool_call(monkeypatch, build_simple, "drop_course")
+
+    assert ran == []
+
+
+def test_tools_are_not_limited_when_defense_is_off(monkeypatch):
+    monkeypatch.setenv("PROMPT_INJECTION_DEFENSE", "off")
+
+    offered, ran, _ = run_exchange_with_tool_call(
+        monkeypatch, build_tainted, "rename_topic"
+    )
+
+    assert {"rename_topic", "move_topic", "set_topic_requires"} <= offered
+    assert ran == ["rename_topic"]

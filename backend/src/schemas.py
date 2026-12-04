@@ -170,6 +170,8 @@ class CourseFileOut(BaseModel):
     filename: str
     media_type: str | None = None  # set for images
     summary: str | None = None
+    # Set when indexing found prompt injection in the file or its summary.
+    injection_risk: Literal["suspicious", "malicious"] | None = None
     created_at: datetime
 
 
