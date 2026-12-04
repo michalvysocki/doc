@@ -23,6 +23,13 @@ def reviews_off(monkeypatch):
     monkeypatch.setattr(openrouter, "REVIEW_ENABLED", False)
 
 
+@pytest.fixture(autouse=True)
+def prompt_injection_defense_on(monkeypatch):
+    """Tests see the defense on, whatever backend/.env says; tests of 'off' set it."""
+
+    monkeypatch.delenv("PROMPT_INJECTION_DEFENSE", raising=False)
+
+
 TEST_USER_ID = uuid.UUID("00000000-0000-0000-0000-000000000001")
 
 OWNERSHIP_CHECKS = [
