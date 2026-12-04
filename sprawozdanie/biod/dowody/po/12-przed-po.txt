@@ -1,0 +1,89 @@
+Krok 12 – zestawienie PRZED / PO (format z wymagań, pkt 7). Stan bazowy: commit 7958532.
+Wszystkie zmiany poniżej są nowe (wykonane w tym projekcie). Zabezpieczenia z wcześniejszych commitów PSB
+(971f98c detektor prompt injection, 57ad323 obrona w promptach RAG, a80f7ca obrazy zewnętrzne po kliknięciu)
+są opisane tylko jako istniejące mechanizmy.
+
+1. Brak nagłówków bezpieczeństwa i CSP (A02)
+   PRZED  serve.py: odpowiedź bez CSP, nosniff, X-Frame-Options, HSTS…  (przed/naglowki-prod-serve.txt)
+   ZMIANA backend/src/serve.py: middleware ASGI SecurityHeaders – CSP (default-src 'self', script-src 'self',
+          object-src 'none', frame-ancestors 'none', …), nosniff, Referrer-Policy, X-Frame-Options DENY,
+          Permissions-Policy, HSTS
+   TEST   test_security_headers_on_pages_files_and_api; curl -I na obrazie produkcyjnym (12-prod-naglowki.txt);
+          przeglądarka: 0 naruszeń CSP (12-prod-csp-konsola.txt)
+   WYNIK  nagłówki na stronach, plikach i API; aplikacja działa z CSP
+
+2. Publiczna dokumentacja API /api/docs, /openapi.json (A02)
+   PRZED  /api/docs → 200 (przed/naglowki-prod-serve.txt)
+   ZMIANA main.py: api_docs_urls() – dokumentacja tylko przy API_DOCS=on (docker-compose dev)
+   TEST   test_api_docs_are_off_by_default, test_api_docs_can_be_turned_on; curl na obrazie prod
+   WYNIK  /api/docs → 404 (02-docs-wylaczone.txt, 12-prod-naglowki.txt)
+
+3. Błąd 422 zwracał wpisane dane, w tym hasło (A10/A02)
+   PRZED  {"detail":[…"input":"1"…]} – echo hasła (przed/naglowki-lokalne.txt)
+   ZMIANA main.py: handler RequestValidationError → jedno zdanie bez danych wejściowych
+   TEST   test_refused_login_does_not_echo_the_password + testy tworzenia kursu
+   WYNIK  {"detail":"…"} bez wartości pól (03-422-bez-echa.txt)
+
+4. Brak limitu prób logowania (A07)
+   PRZED  12× złe hasło → 12× 401, bez blokady (przed/brak-limitu-logowan.txt)
+   ZMIANA backend/src/login_limits.py + main.py: 5 błędów / 15 min na e-mail → 429 + Retry-After;
+          logi z zamaskowanym e-mailem
+   TEST   test_sixth_failed_login_is_refused_without_checking_the_password, test_successful_login_clears_the_failures;
+          UI (11-logowanie-429-ui.jpg)
+   WYNIK  6. próba → 429 „Too many failed logins. Try again in 15 min.” (04-limit-logowan.txt)
+
+5. Słaba polityka haseł (A07)
+   PRZED  min. 8 znaków, brak innych reguł
+   ZMIANA schemas.py Registration: 12–256 znaków, nie zawiera e-maila, nie jest na liście popularnych,
+          min. 4 różne znaki; front: powtórzenie hasła + te same reguły (validation.js)
+   TEST   test_register_refuses_weak_passwords (4 przypadki), node: „new password: refused with a reason”
+   WYNIK  słabe hasła odrzucane z powodem (05-polityka-hasel.txt, 05-rejestracja-hasla-rozne.jpg)
+
+6. Client-Side Path Traversal przez id w adresie (A01) + brak limitów długości pól (A06)
+   PRZED  /courses/..%2Fsettings%2Fopenrouter-key → zapytania do /settings/openrouter-key/*, biała strona
+          (przed/06-cspt-sciezka.txt, przed/06-cspt-pusta-strona.jpg); czat i cel kursu bez maxLength
+   ZMIANA App.jsx ValidIds + isUuid (RegExp z limitem 36); validation.js: EMAIL, OPENROUTER_KEY, UUID
+          z limitem długości przed dopasowaniem; maxLength + textProblem + licznik znaków w polach
+   TEST   node: 3× RegExp (2 poprawne, 4 odrzucone), „text rule”; przeglądarka (06-cspt-not-found.jpg)
+   WYNIK  „Not found”, 0 zapytań; dane ponad limit odrzucone (06-regexp-i-limity.txt)
+
+7. Szczegóły błędów OpenRouter trafiały do użytkownika (A10)
+   PRZED  odpowiedź 502 / zdarzenie strumienia z treścią błędu dostawcy (wyprowadzone z kodu)
+   ZMIANA openrouter.py: user_message vs komunikat techniczny; main.py _public() loguje szczegóły,
+          zwraca krótką radę; front: STATUS_MESSAGES, brak połączenia, uszkodzony strumień
+   TEST   test_model_failure_details_stay_out_of_the_response, test_error_status_gives_advice_…;
+          przeglądarka: 12-komunikaty-bledow.txt
+   WYNIK  użytkownik widzi radę, szczegóły tylko w logu (07-bledy-openrouter.txt)
+
+8. Łańcuch dostaw: zależność z GitHuba, obrazy bez skrótu, podatne pakiety (A03)
+   PRZED  npm audit 14 (1 krytyczna, 6 wysokich); pip-audit 178 w 13 pakietach; @tailwindcss/typography
+          z git bez wersji; obrazy Docker po tagu (przed/npm-audit*.txt, po/08-pip-audit.txt)
+   ZMIANA typography z rejestru npm; npm ci; npm audit fix; uv lock --upgrade-package (13 pakietów);
+          obrazy przypięte skrótem sha256 (indeks multi-arch)
+   TEST   npm audit, pip-audit na stanie końcowym (12-npm-audit.txt, 12-pip-audit.txt)
+   WYNIK  npm 6 (4 niskie, 2 średnie, opisane); pip-audit 0 (08-lancuch-dostaw.txt)
+
+9. innerHTML z danych → textContent/createElement (A05) – wzorzec z wymagań, pokazany na /security-demo
+   PRZED  container.innerHTML = "<p>" + text + "</p>" (tylko w raporcie)
+   ZMIANA utils/domDemo.js renderAsText (createElement + textContent), htmlParts (DOMParser, bez wykonania)
+   TEST   wpisanie <img src=x onerror=…> i <script>…</script>
+   WYNIK  dane wyświetlane jako tekst, 0 elementów <img>/onerror (10-tekst-vs-html.txt);
+          dane z bazy/od modelu też jako tekst (10-xss-ladunki.txt)
+
+10. Brak kontroli integralności / mylenie Base64 z szyfrowaniem (A04) – demonstracja
+   PRZED  brak
+   ZMIANA /security-demo: SHA-256, notatka w localStorage ze skrótem, Base64, AES-GCM (Web Crypto)
+   TEST   zmiana danych i ponowne obliczenie; zmiana 1 bitu szyfrogramu; node: 5 testów cryptoDemo
+   WYNIK  różny skrót / „changed”; odszyfrowanie odrzucone (09-security-demo.txt)
+
+11. Baza i API dev dostępne z sieci lokalnej (A02)
+   PRZED  porty na wszystkich interfejsach; nc z adresu w LAN → połączenie (11-przeglad-kodu-i-sekrety.txt)
+   ZMIANA docker-compose.yml: "127.0.0.1:5432:5432", "127.0.0.1:8000:8000", "127.0.0.1:5173:5173"
+   TEST   nc z adresu w LAN i z 127.0.0.1
+   WYNIK  porty Doc tylko lokalnie (11-porty-tylko-localhost.txt)
+
+12. Błędy HTML i ostrzeżenie React, martwy kod (jakość kodu)
+   PRZED  W3C: <div> w <pre>, <section> bez nagłówka; React: <img src="">; bloki __main__ z print()
+   ZMIANA MarkdownContent.jsx (pre, SafeImage), TasksTab.jsx, usunięte bloki __main__
+   TEST   W3C Nu ponownie, konsola
+   WYNIK  0 błędów znaczników w kodzie Doc, czysta konsola (11-poprawki-po.txt)

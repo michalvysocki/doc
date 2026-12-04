@@ -1,0 +1,27 @@
+Krok 11 – konsola przeglądarki podczas typowego użycia (2026-12-04, lokalnie, serwer dev, konto tymczasowe
+biod-temp@example.invalid bez klucza OpenRouter, dane tymczasowe; jedno załadowanie strony, dalej
+nawigacja w SPA)
+
+Ścieżka i wynik (poziom error):
+  1. Strona startowa bez sesji          → 2× 401 GET /auth/me (sprawdzenie sesji; obsłużone → formularz)
+  2. Rejestracja (przełączenie trybu)   → brak
+  3. 5× złe hasło (nobody@example.invalid) → 5× 401 POST /auth/login; UI: „Wrong email or password”
+  4. 6. próba                           → 429 POST /auth/login; UI: „Too many failed logins. Try again
+                                          in 15 min.” (11-logowanie-429-ui.jpg)
+  5. Logowanie kontem tymczasowym       → brak
+  6. Nowy kurs, kurs (lista i mapa), lekcja (kod, tabela, KaTeX), zadania, powtórka, /security-demo,
+     panele „About me” i „OpenRouter key” → 0 błędów, 0 ostrzeżeń React
+  Sieć: wyłącznie zapytania GET (+ logowanie); żadne zapytanie nie uruchomiło modelu.
+
+Ocena:
+  - „Failed to load resource: 401/429” to wpisy samej przeglądarki o odpowiedziach HTTP z błędem.
+    To poprawne odpowiedzi API, obsłużone w kodzie (formularz logowania, komunikat dla użytkownika),
+    a nie nieobsłużone wyjątki JavaScript.
+  - Nieobsłużonych wyjątków: 0.
+
+Znalezione poza typową ścieżką (wcześniejsze wejścia, kroki 6 i 10):
+  - „Uncaught TypeError: Cannot destructure property 'topics_total' of 'course.progress'” – tylko przy
+    ataku CSPT (krok 6, PRZED). Po poprawce ValidIds ta ścieżka nie jest osiągalna.
+  - Ostrzeżenie React „An empty string ("") was passed to the src attribute” – lekcja z obrazem
+    ![…](javascript:…) (krok 10): urlTransform zamienia adres na "", a SafeImage i tak renderuje
+    <img src="">. DO POPRAWY.

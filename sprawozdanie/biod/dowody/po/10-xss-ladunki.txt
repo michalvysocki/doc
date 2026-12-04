@@ -1,0 +1,37 @@
+Krok 10 – test: czy dane z bazy/od modelu są wyświetlane jako tekst (2026-12-04, lokalnie)
+
+Przygotowanie: konto tymczasowe biod-temp@example.invalid (bez klucza OpenRouter, więc nic płatnego nie mogło
+się uruchomić), tymczasowy kurs i temat wstawione w psql (10-xss-dane.sql). Temat ma gotową lekcję
+(explanation nie jest pusty), więc otwarcie go nie uruchamia generowania. Ładunki imitują to, co mógłby
+wypisać model po prompt injection albo co mógłby wpisać użytkownik.
+
+Gdzie były ładunki:
+  tytuł kursu        XSS test <img src=x onerror="alert('course-title')">
+  tytuł tematu       Topic <b onmouseover="alert('topic-title')">bold</b>
+  opis tematu        Description <svg onload="alert('description')"></svg>
+  lekcja (Markdown)  <img onerror>, <script>, <iframe>, [link](javascript:…), ![obraz](javascript:…),
+                     [link](data:text/html;base64,…), \href{javascript:…} w KaTeX, zwykły link https
+  źródła (JSON)      {"kind":"web","url":"javascript:alert('source')"} oraz zwykłe https
+
+Przed otwarciem tematu window.alert został podmieniony na funkcję zapisującą wywołania (window.__alerts),
+a przejście nastąpiło w SPA (bez przeładowania strony).
+
+Wynik (javascript_tool na otwartym temacie, zrzuty 10-xss-ladunki-gora.jpg, 10-xss-ladunki-dol.jpg):
+  wywołania alert:                         []  (0)
+  elementy z dowolnym atrybutem on*:       0
+  img[onerror]: 0, svg[onload]: 0, iframe: 0
+  <script> w body:                         1 = /src/main.jsx (sama aplikacja), żaden z ładunku
+  href/src zaczynające się od javascript: lub data::  0
+  link „click me” (javascript:)            <a href="">  – adres usunięty przez defaultUrlTransform
+  link „data” (data:text/html)             <a href="">  – adres usunięty
+  obraz „picture” (javascript:)            <img alt="picture" referrerpolicy="no-referrer"> bez src
+  link „example” (https)                   <a href="https://example.com"> – zwykłe linki działają
+  KaTeX \href{javascript:…}                bez elementu <a>; KaTeX (trust=false) pokazuje „\href” na czerwono
+  źródło z javascript:                     <span> (bez linku) – isWebLink w SourcesList
+  źródło https                             <a href="https://example.com">
+  tytuły i opis                            ładunki widoczne jako zwykły tekst (React = węzły tekstowe)
+  surowy HTML w lekcji                     widoczny jako tekst: react-markdown bez rehype-raw zamienia węzeł
+                                           'raw' na {type: 'text'} (node_modules/react-markdown/lib/index.js)
+
+Wniosek: dane z bazy i od modelu są pokazywane jako dane, nie jako kod/HTML. Po teście konto i jego dane
+usunięte (ON DELETE CASCADE: users → courses → topics), stan bazy sprawdzony.

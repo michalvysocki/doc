@@ -1,0 +1,15 @@
+Krok 6 – stan PO (lokalnie, konto tymczasowe biod-temp@example.invalid, usunięte po teście)
+
+1) Adres http://localhost:5173/courses/..%2Fsettings%2Fopenrouter-key
+   PRZED: GET /settings/openrouter-key, /messages, /topic-deletions, /rebuild + biała strona (TypeError w CourseView)
+   PO:    "Not found – This address does not point to a course or topic."; brak zapytań do /settings/openrouter-key/*
+          (zrzut 06-cspt-not-found.jpg)
+
+2) Pole klucza OpenRouter: pattern="sk-or-v1-[0-9a-f]{64}", maxLength=80
+   "sk-or-v1-abc" (12 znaków)          -> checkValidity()=false, "Podaj wartość w wymaganym formacie."
+   fałszywy klucz w poprawnym formacie -> checkValidity()=true
+   Backend (pytest): 63 cyfry hex i wielkie litery -> 422
+
+3) Cel nowego kursu: maxLength=4000, licznik przy >90%: 3700 znaków -> "3700 / 4000" (nic nie wysłano)
+
+4) Testy: pytest 457 passed; node --test 7/7 (RegExp: e-mail, klucz, UUID – po 2 poprawne i 4-5 odrzucanych, w tym ponad limit)

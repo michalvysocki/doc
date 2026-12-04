@@ -1,0 +1,6 @@
+== POST /auth/login {"email":"x","password":"tajne1"}
+{"detail":"Email has a wrong format. Password must have at least 8 characters."}
+HTTP 422
+== POST /auth/login z uszkodzonym JSON-em
+{"detail":"Request has an invalid value."}
+HTTP 422

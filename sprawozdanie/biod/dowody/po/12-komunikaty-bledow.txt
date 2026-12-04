@@ -1,0 +1,19 @@
+Krok 12 – komunikaty błędów w interfejsie (wersja produkcyjna, http://localhost:8080, 2026-12-04)
+
+1. Brak połączenia z serwerem (12-brak-polaczenia.jpg)
+   Panel „About me” → wpisany tekst → `docker stop doc-biod-prod` (curl → brak odpowiedzi) → „Save”.
+   UI: „Cannot reach the server. Check your connection and try again.” pod polem; tekst w polu zostaje.
+   Konsola: „Error while saving learner settings: Error: Cannot reach the server…” – błąd złapany
+   i zalogowany przez aplikację (console.error), nie „Uncaught”.
+   PRZED zmianą (wg kodu w 7958532, nie mierzone): fetch rzucał „TypeError: Failed to fetch”, który trafiał do UI dosłownie.
+
+2. Uszkodzona odpowiedź strumieniowa (12-uszkodzony-strumien.jpg) – SYMULACJA
+   W tej karcie window.fetch podmieniony tylko dla POST …/messages: zamiast zapytania do serwera zwraca
+   NDJSON z poprawną linią {"type":"status",…} i uciętą linią {"type":"delta","text":"Hel.
+   Logi kontenera: 0 zapytań POST /api/topics/…/messages (nic nie poszło do serwera ani do modelu).
+   UI czatu: „The server sent a damaged answer. Try again.”; wpisana wiadomość zostaje w polu.
+   Konsola: „Error while sending message: Error: The server sent a damaged answer…” – złapany, nie „Uncaught”.
+   PRZED zmianą (wg kodu w 7958532, nie mierzone): JSON.parse rzucał „SyntaxError: Unterminated string in JSON…”, pokazywany użytkownikowi.
+
+3. Zbyt wiele prób logowania – 429 (11-logowanie-429-ui.jpg, krok 11)
+   UI: „Too many failed logins. Try again in 15 min.”

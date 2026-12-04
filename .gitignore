@@ -34,5 +34,6 @@ frontend/npm-debug.log*
 docker-volumes/
 # --- Local test materials ---
 test-materials/
-# --- Class report (personal data) ---
-sprawozdanie/
+# --- Class reports (personal data); only the BiOD security report is published ---
+sprawozdanie/*
+!sprawozdanie/biod/

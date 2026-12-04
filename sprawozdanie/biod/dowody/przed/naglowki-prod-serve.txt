@@ -1,0 +1,15 @@
+== / 200
+  content-type: text/html; charset=utf-8
+  accept-ranges: bytes
+  content-length: 12
+  last-modified: Fri, 04 Dec 2026 12:10:59 GMT
+  etag: "1e42665484c19f2a48e16edc0175d585"
+== /api/auth/me 401
+  content-length: 26
+  content-type: application/json
+== /api/docs 200
+  content-length: 1014
+  content-type: text/html; charset=utf-8
+== /api/openapi.json 200
+  content-length: 39485
+  content-type: application/json

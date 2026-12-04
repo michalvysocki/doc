@@ -1,0 +1,90 @@
+node --test src/utils/*.test.js
+TAP version 13
+# Subtest: SHA-256: known value, and one changed letter changes the hash
+ok 1 - SHA-256: known value, and one changed letter changes the hash
+  ---
+  duration_ms: 3.887292
+  type: 'test'
+  ...
+# Subtest: Base64 turns back without any key, also with Polish letters
+ok 2 - Base64 turns back without any key, also with Polish letters
+  ---
+  duration_ms: 0.671416
+  type: 'test'
+  ...
+# Subtest: AES-GCM: decrypts to the same text, new IV every time
+ok 3 - AES-GCM: decrypts to the same text, new IV every time
+  ---
+  duration_ms: 2.241958
+  type: 'test'
+  ...
+# Subtest: AES-GCM: a changed ciphertext or another key is refused
+ok 4 - AES-GCM: a changed ciphertext or another key is refused
+  ---
+  duration_ms: 0.718542
+  type: 'test'
+  ...
+# Subtest: stored note: ok, changed, damaged JSON, missing
+ok 5 - stored note: ok, changed, damaged JSON, missing
+  ---
+  duration_ms: 0.625416
+  type: 'test'
+  ...
+# Subtest: new password: accepted
+ok 6 - new password: accepted
+  ---
+  duration_ms: 0.295458
+  type: 'test'
+  ...
+# Subtest: new password: refused with a reason
+ok 7 - new password: refused with a reason
+  ---
+  duration_ms: 0.0955
+  type: 'test'
+  ...
+# Subtest: new password: both entries must match
+ok 8 - new password: both entries must match
+  ---
+  duration_ms: 0.035416
+  type: 'test'
+  ...
+# Subtest: RegExp email: 2 accepted, 4 refused
+ok 9 - RegExp email: 2 accepted, 4 refused
+  ---
+  duration_ms: 0.561333
+  type: 'test'
+  ...
+# Subtest: RegExp OpenRouter key: 2 accepted, 4 refused
+ok 10 - RegExp OpenRouter key: 2 accepted, 4 refused
+  ---
+  duration_ms: 0.241834
+  type: 'test'
+  ...
+# Subtest: RegExp UUID: 2 accepted, 4 refused
+ok 11 - RegExp UUID: 2 accepted, 4 refused
+  ---
+  duration_ms: 0.088
+  type: 'test'
+  ...
+# Subtest: text rule: empty, spaces, limit edge, correct
+ok 12 - text rule: empty, spaces, limit edge, correct
+  ---
+  duration_ms: 0.08375
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 55.296042
+
+npx eslint src
+eslint: 0 problemów
+
+npx prettier --check src
+Checking formatting...
+All matched files use Prettier code style!

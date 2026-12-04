@@ -1,0 +1,9 @@
+Krok 12 – porównanie: ten sam wstrzyknięty kod BEZ CSP (serwer dev Vite, http://localhost:5173, 2026-12-04)
+Serwer dev nie wysyła nagłówków bezpieczeństwa – tak jak serve.py przed krokiem 1.
+
+Nagłówek Content-Security-Policy: brak (null)
+- <script> z kodem w treści              → WYKONANY („inline script”)
+- <img src=x onerror="…"> przez innerHTML   → WYKONANY („onerror”)
+
+Na wersji produkcyjnej z CSP (12-prod-csp-konsola.txt) te same próby: wykonane [] – wszystkie zablokowane.
+(W przeglądarce kod tylko dopisywał tekst do tablicy window.__ran; nie wysyłał żadnych danych.)

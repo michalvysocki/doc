@@ -1,0 +1,6 @@
+WARNING:src.main:OpenRouter request failed: Request to OpenRouter failed: HTTPSConnectionPool(host='openrouter.ai', port=443): Max retries exceeded with url: /api/v1/chat/completions (Caused by NameResolutionError)
+== PO: odpowiedź dla użytkownika
+502 {"detail":"The AI service did not answer. Try again later."}
+== PO: log serwera (WARNING)
+PRZED (wynika z kodu commita 7958532: detail=str(e); nie uruchamiane ponownie):
+502 {"detail":"Request to OpenRouter failed: HTTPSConnectionPool(host='openrouter.ai', ...)"}

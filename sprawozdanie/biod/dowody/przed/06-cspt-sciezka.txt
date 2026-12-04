@@ -1,0 +1,11 @@
+Client-side path traversal (CSPT) – stan PRZED, lokalnie, konto tymczasowe biod-temp@example.invalid
+Adres w przeglądarce: http://localhost:5173/courses/..%2Fsettings%2Fopenrouter-key
+React Router dekoduje %2F w parametrze courseId -> "../settings/openrouter-key";
+hooki sklejają `/courses/${courseId}` -> fetch normalizuje ".." i wysyła z ciasteczkiem:
+  GET http://localhost:8000/settings/openrouter-key            -> 200 OK  (odpowiedź traktowana jak kurs)
+  GET http://localhost:8000/settings/openrouter-key/messages   -> 404
+  GET http://localhost:8000/settings/openrouter-key/topic-deletions -> 404
+  GET http://localhost:8000/settings/openrouter-key/rebuild    -> 404
+Konsola: Uncaught TypeError: Cannot destructure property 'topics_total' of 'course.progress' as it is undefined.
+  at CourseView  -> pusta biała strona (nieobsłużony wyjątek, A10)
+Zrzut: 06-cspt-pusta-strona.jpg

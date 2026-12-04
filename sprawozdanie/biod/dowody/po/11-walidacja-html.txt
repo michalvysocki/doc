@@ -1,0 +1,30 @@
+Krok 11 – walidacja HTML (W3C Nu Html Checker, validator.w3.org/nu, out=json, 2026-12-04) – PRZED poprawkami
+Doc to SPA: dist/index.html zawiera tylko <div id="root">. Dlatego sprawdzono też migawki wyrenderowanego
+DOM (<!DOCTYPE html> + document.documentElement.outerHTML) z 10 widoków, na koncie tymczasowym z danymi
+tymczasowymi (serwer dev Vite). Pliki: 11-html/*.html, odpowiedzi walidatora: 11-html/wyniki/*.json.
+
+Widoki: 00 dist/index.html, 01 logowanie, 02 rejestracja, 03 nowy kurs, 04 kurs (lista), 05 lekcja (kod,
+tabela, KaTeX), 06 zadania, 07 powtórka, 08 /security-demo, 09 panele „About me” i „OpenRouter key”,
+10 kurs (mapa @xyflow).
+
+Wynik zbiorczy (unikalne komunikaty):
+A) CSS w <style> wstrzykiwanym przez Vite w trybie dev (w buildzie CSS jest w osobnym pliku – zob.
+   11-walidacja-css.txt): @property, @container, container-type, margin-trim, --tw-gradient-from
+   w transition-property → nowoczesny CSS nieznany walidatorowi; „type attribute for style not needed”
+   → atrybut dodawany przez Vite dev. Nie dotyczy kodu Doc ani buildu produkcyjnego.
+
+B) Błędy znaczników w kodzie Doc – DO POPRAWY:
+   1. 05-lekcja: „Element div not allowed as child of element pre”
+      Blok kodu z językiem: react-markdown tworzy <pre>, a w nim SyntaxHighlighter z PreTag="div"
+      → <pre><div>…</div></pre>. (frontend/src/components/MarkdownContent.jsx)
+   2. 06-zadania: ostrzeżenie „Section lacks heading” – <section> bez nagłówka w TasksTab.jsx.
+   3. 00-dist-index (info): „Trailing slash on void elements has no effect” – <meta … />, <link … />
+      w frontend/index.html.
+
+C) Błędy z biblioteki @xyflow/react (mapa, 10-mapa-graf):
+   - <marker id="1__color=rgb(28 27 25 / 0.5)&type=arrowclosed"> – id generowany przez bibliotekę
+     z koloru strzałki (spacje i „/” w id),
+   - aria-label="Control Panel" na <div> bez role – komponent <Controls> biblioteki.
+   Kod biblioteki – poza zakresem poprawek; opisane jako ograniczenie.
+
+Pozostałe widoki (01–04, 07–09): brak błędów znaczników poza grupą A.

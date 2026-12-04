@@ -1,0 +1,18 @@
+Package                      Current   Wanted   Latest  Location                                  Depended by
+@eslint/js                    9.39.4   9.39.5   10.0.1  node_modules/@eslint/js                   frontend
+@tailwindcss/vite              4.3.3    4.3.5    4.3.5  node_modules/@tailwindcss/vite            frontend
+@types/react                 19.2.14   19.3.3   19.3.3  node_modules/@types/react                 frontend
+@types/react-dom              19.2.3   19.3.0   19.3.0  node_modules/@types/react-dom             frontend
+@vitejs/plugin-react           6.0.1    6.3.1    6.3.1  node_modules/@vitejs/plugin-react         frontend
+@xyflow/react                12.12.0  12.12.1   13.0.3  node_modules/@xyflow/react                frontend
+eslint                        9.39.4   9.39.5  10.16.0  node_modules/eslint                       frontend
+eslint-config-prettier        10.1.8   10.1.9   10.1.9  node_modules/eslint-config-prettier       frontend
+eslint-plugin-react-refresh    0.5.2    0.5.8    0.5.8  node_modules/eslint-plugin-react-refresh  frontend
+globals                       17.4.0  17.15.0  17.15.0  node_modules/globals                      frontend
+katex                         0.19.0   0.19.1   0.19.1  node_modules/katex                        frontend
+lucide-react                  1.31.0   1.87.0   1.87.0  node_modules/lucide-react                 frontend
+prettier                       3.9.6   3.10.2   3.10.2  node_modules/prettier                     frontend
+react-router                   8.5.0    8.5.3    8.5.3  node_modules/react-router                 frontend
+react-syntax-highlighter      16.1.1   16.1.2   16.1.2  node_modules/react-syntax-highlighter     frontend
+tailwindcss                    4.3.3    4.3.5    4.3.5  node_modules/tailwindcss                  frontend
+vite                           8.2.1    8.4.1    8.4.1  node_modules/vite                         frontend

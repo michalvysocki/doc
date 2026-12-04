@@ -1,0 +1,7 @@
+low       katex 0.11.0 - 0.18.1 
+low       micromark-extension-math * 
+low       rehype-katex >=2.0.0 (bezpośrednia)
+low       remark-math >=4.0.0 (bezpośrednia)
+moderate  @tailwindcss/typography <=0.0.0-insiders.fda8ce5 || >=0.5.5 (bezpośrednia)
+moderate  postcss-selector-parser <6.1.5 
+{"info":0,"low":4,"moderate":2,"high":0,"critical":0,"total":6}

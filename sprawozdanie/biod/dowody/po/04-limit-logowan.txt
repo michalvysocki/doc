@@ -1,0 +1,16 @@
+== 7 nieudanych logowań (nieistniejące konto) – lokalnie
+401 401 401 401 401 429 429 
+== 7. odpowiedź w całości
+HTTP/1.1 429 Too Many Requests
+retry-after: 900
+{"detail":"Too many failed logins. Try again in 15 min."}
+
+== logi backendu
+WARNING:src.main:Failed login for b***@example.invalid
+WARNING:src.main:Failed login for b***@example.invalid
+WARNING:src.main:Failed login for b***@example.invalid
+WARNING:src.main:Failed login for b***@example.invalid
+WARNING:src.main:Failed login for b***@example.invalid
+WARNING:src.main:Login refused for b***@example.invalid: too many failed attempts
+WARNING:src.main:Login refused for b***@example.invalid: too many failed attempts
+WARNING:src.main:Login refused for b***@example.invalid: too many failed attempts

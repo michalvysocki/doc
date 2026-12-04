@@ -1,0 +1,57 @@
+Krok 12 – zestaw testów bezpieczeństwa (stan końcowy, 2026-12-04)
+Automatyczne: pytest 463 passed (12-pytest.txt), node --test 12/12 (12-frontend-testy-lint.txt).
+N = nowy test w tym projekcie, I = test istniejący wcześniej (np. z PSB). Wynik: wszystkie zaliczone.
+
+Nr  Test                                               Rodzaj    Co sprawdza                                       Oczekiwany / uzyskany wynik
+--  -------------------------------------------------  --------  ------------------------------------------------  ---------------------------------------------
+T1  test_security_headers_on_pages_files_and_api (N)   pytest    nagłówki CSP, nosniff, XFO, HSTS… na /, plikach,   wszystkie nagłówki obecne / OK
+                                                                 API i 404
+T2  test_api_docs_are_off_by_default,                  pytest    /api/docs, /openapi.json bez API_DOCS=on          404 / OK
+    test_api_docs_can_be_turned_on (N)
+T3  test_refused_login_does_not_echo_the_password (N)  pytest    odpowiedź 422 nie zawiera wpisanego hasła         brak wartości pól / OK
+    + testy 422 przy tworzeniu kursu (N)
+T4  test_sixth_failed_login_is_refused_without_        pytest    limit 5 błędnych logowań / 15 min                 6. próba → 429 + Retry-After / OK
+    checking_the_password, test_successful_login_
+    clears_the_failures (N)
+T5  test_register_refuses_weak_passwords ×4 (N),       pytest    polityka haseł (12+ znaków, bez e-maila, nie      odrzucone z powodem; stare 8-znakowe
+    test_login_still_accepts_older_8_character_                  popularne, ≥4 różne znaki)                         hasła nadal logują / OK
+    passwords (N)
+T6  test_put_rejects_what_is_not_an_openrouter_key ×5  pytest    RegExp klucza ^sk-or-v1-[0-9a-f]{64}$ + limit 80   błędne klucze → 422 / OK
+    (N: 2 nowe przypadki), test_get_key_never_returns_
+    the_whole_key, test_encrypted_key_does_not_contain_
+    the_key (I)
+T7  test_model_failure_details_stay_out_of_the_        pytest    szczegóły błędu dostawcy tylko w logu,            krótka rada w odpowiedzi, szczegóły
+    response, test_error_status_gives_advice_… ×4,               użytkownik dostaje radę                           w caplog / OK
+    test_missing_key_message_is_shown_as_it_is (N)
+T8  test_ownership_endpoints: test_every_route_needs_  pytest    kontrola dostępu: każdy endpoint wymaga sesji;    401 bez sesji, 404 dla cudzych
+    login (37 tras), test_someone_elses_course_looks_            cudzy kurs wygląda na nieistniejący (A01)         zasobów / OK
+    missing, … (I, 42 testy)
+T9  test_auth: HttpOnly cookie, wylogowanie,           pytest    sesja: ciasteczko HttpOnly, brak ciasteczka przy  OK
+    złe hasło bez ciasteczka (I)                                 błędzie, wylogowanie unieważnia sesję
+T10 testy limitów długości: too_long_prompt,           pytest    odrzucenie zbyt długich danych przed przetwo-     422 / OK
+    too_long_text, too_long_instructions (I/N)                   rzeniem (A06)
+T11 test_prompt_injection_* , test_vectorstore …       pytest    detektor i obrona przed prompt injection (PSB)    OK (istniejące, 20 testów)
+    injection (I)
+T12 „RegExp email/OpenRouter key/UUID: 2 accepted,     node      3 własne wzorce, limit długości przed             2 poprawne przyjęte, 4–5 odrzuconych / OK
+    4 refused” (N)                                               dopasowaniem
+T13 „new password: …” ×3, „text rule: …” (N)           node      reguły JS formularzy (hasło, powtórzenie, limit   OK
+                                                                 znaków, puste pole)
+T14 cryptoDemo ×5 (N)                                  node      SHA-256 (wektor FIPS), Base64, AES-GCM:           zmiana → inny skrót / odrzucone / OK
+                                                                 odszyfrowanie, nowy IV, zmieniony szyfrogram
+                                                                 i obcy klucz odrzucone, notatka changed/broken
+
+Ręczne (przeglądarka / narzędzia), z dowodami:
+T15 CSPT: /courses/..%2Fsettings%2Fopenrouter-key      ręczny    walidacja id z adresu (A01)                       „Not found”, 0 zapytań (06-cspt-not-found.jpg)
+T16 Ładunki XSS w danych z bazy (tytuły, lekcja,       ręczny    dane jako tekst, adresy javascript:/data:         0 alert, 0 on*, 0 iframe (10-xss-ladunki.txt)
+    źródła)                                                      usunięte
+T17 innerHTML vs textContent (karta 5)                 ręczny    wzorzec DOM z wymagań                             ładunek jako tekst (10-tekst-vs-html.txt)
+T18 CSP blokuje wstrzyknięty skrypt, onerror, obcy     ręczny    druga warstwa obrony (prod) vs dev bez CSP        prod: 0 wykonanych; dev: 2 wykonane
+    skrypt                                                                                                         (12-prod-csp-konsola.txt, 12-dev-bez-csp.txt)
+T19 Integralność localStorage, zmiana 1 bitu AES-GCM   ręczny    wykrycie zmiany danych                            „changed”, „damaged”, „Decryption failed”
+                                                                                                                   (09-security-demo.txt)
+T20 Porty dev z sieci lokalnej                         ręczny    baza/API niedostępne z LAN (A02)                  odrzucone (11-porty-tylko-localhost.txt)
+T21 Nagłówki i /api/docs na obrazie produkcyjnym       curl      konfiguracja wdrożenia                            komplet nagłówków, docs 404 (12-prod-naglowki.txt)
+T22 Komunikaty: 429, brak połączenia, uszkodzony       ręczny    obsługa błędów bez szczegółów technicznych        czytelne komunikaty, brak „Uncaught”
+    strumień                                                                                                       (12-komunikaty-bledow.txt)
+T23 Skan sekretów (pliki + historia git),              narzędzia łańcuch dostaw / sekrety                          1 klucz w historii (do unieważnienia);
+    npm audit, pip-audit                                                                                           npm 6 niskie/średnie; pip 0

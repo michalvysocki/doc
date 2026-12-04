@@ -1,0 +1,33 @@
+Krok 11 – poprawka 5: porty dev tylko na 127.0.0.1 (2026-12-04 14:20)
+PRZED: "5432:5432" itd. → nasłuch na wszystkich interfejsach; nc -z 10.1.100.11 5432 → połączenie udane
+(zob. 11-przeglad-kodu-i-sekrety.txt). PO (docker-compose.yml: "127.0.0.1:5432:5432" itd.):
+
+$ lsof -nP -iTCP -sTCP:LISTEN (porty 5432/8000/5173)
+  ssh *:5432
+  ssh 127.0.0.1:5173
+  ssh 127.0.0.1:5432
+  ssh 127.0.0.1:8000
+
+Adres w sieci lokalnej: 10.1.100.11
+  nc -z 10.1.100.11 5432 → POŁĄCZONO
+  nc -z 10.1.100.11 8000 → odrzucone
+  nc -z 10.1.100.11 5173 → odrzucone
+  nc -z 127.0.0.1 5432 → połączono (lokalnie działa)
+  nc -z 127.0.0.1 8000 → połączono (lokalnie działa)
+  nc -z 127.0.0.1 5173 → połączono (lokalnie działa)
+
+Aplikacja lokalnie:
+  GET http://localhost:8000/auth/me → 401 (401 = API działa, brak sesji)
+  GET http://localhost:5173/ → 200
+
+Wyjaśnienie wiersza „ssh *:5432” i „nc -z 10.1.100.11 5432 → POŁĄCZONO” po poprawce:
+  lsof pokazuje dwa procesy na 5432:
+    PID 81778  127.0.0.1:5432  ssh … .colima/_lima/colima/ssh.sock        ← Doc (profil Colima „colima”)
+    PID 9665   *:5432          ssh … .colima/_lima/colima-ctrl/ssh.sock   ← INNY projekt (profil „colima-ctrl”,
+                                                                             działa od 21.11.2026), nie Doc
+  Porty Doc (5432, 8000, 5173) nasłuchują już tylko na 127.0.0.1. Połączenie z sieci lokalnej na 5432
+  obsługuje baza innego projektu – poza zakresem tej poprawki; zgłoszone właścicielowi.
+
+Uwaga do PRZED: wtedy lsof pokazywał *:5432, *:8000, *:5173 dla Doc (sort -u połączył oba procesy na 5432).
+Porty 8000 i 5173 były tylko z Doc, więc nasłuch Doc na wszystkich interfejsach jest potwierdzony;
+po poprawce 8000 i 5173 z adresu 10.1.100.11 są odrzucane.

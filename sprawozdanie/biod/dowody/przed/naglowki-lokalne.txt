@@ -1,0 +1,26 @@
+== GET http://localhost:8000/auth/me
+HTTP/1.1 401 Unauthorized
+date: Fri, 04 Dec 2026 12:10:42 GMT
+server: uvicorn
+content-length: 26
+content-type: application/json
+
+== GET http://localhost:8000/docs
+200
+== GET /openapi.json
+200
+== GET http://localhost:5173/
+HTTP/1.1 200 OK
+Vary: Origin
+Content-Type: text/html
+Cache-Control: no-cache
+Etag: W/"262-6Z+VwuvBqqR0UTbq8QLTXqdhHYg"
+Date: Fri, 04 Dec 2026 12:10:43 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Content-Length: 610
+
+== POST /auth/login 422 body
+{"detail":[{"type":"string_pattern_mismatch","loc":["body","email"],"msg":"String should match pattern '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$'","input":"x","ctx":{"pattern":"^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"}},{"type":"string_too_short","loc":["body","password"],"msg":"String should have at least 8 characters","input":"1","ctx":{"min_length":8}}]}
+== 404 nieznana trasa
+{"detail":"Not Found"}

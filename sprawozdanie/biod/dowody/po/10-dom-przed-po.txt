@@ -1,0 +1,58 @@
+Krok 10 – przypadki DOM/XSS PRZED / PO (2026-12-04)
+
+=====================================================================
+Przypadek 1 (prawdziwa luka w Doc): Client-Side Path Traversal (CSPT)
+=====================================================================
+Problem: parametr z adresu (/courses/:courseId) trafiał bez sprawdzenia do ścieżki zapytań fetch.
+Link /courses/..%2Fsettings%2Fopenrouter-key powodował zapytania (z ciasteczkiem sesji) do
+/settings/openrouter-key/* zamiast do kursu; CourseView padał i zostawała biała strona.
+Dowody: przed/06-cspt-sciezka.txt, przed/06-cspt-pusta-strona.jpg, po/06-cspt-not-found.jpg.
+
+PRZED (frontend/src/App.jsx, commit 7958532):
+    <Route path="courses/:courseId" element={<CourseLayout />}>
+      ...
+      <Route path="topics/:topicId" element={<TopicLayout />}>
+
+PO (frontend/src/App.jsx):
+    // Ids from the address are checked before any request uses them
+    function ValidIds({ children }) {
+      const params = useParams();
+      const valid = Object.values(params).every((value) => isUuid(value ?? ""));
+      return valid ? children : <EmptyState icon={CircleAlert} title="Not found" ... />;
+    }
+    <Route path="courses/:courseId" element={<ValidIds><CourseLayout /></ValidIds>}>
+      ...
+      <Route path="topics/:topicId" element={<ValidIds><TopicLayout /></ValidIds>}>
+
+    isUuid (frontend/src/utils/validation.js): limit 36 znaków, potem
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+Test PO: ten sam link → „Not found”, 0 zapytań do API (po/06-cspt-not-found.jpg);
+testy jednostkowe „RegExp UUID: 2 accepted, 4 refused” (w tym "../settings/openrouter-key").
+
+=====================================================================
+Przypadek 2 (wzorzec z wymagań): innerHTML → createElement + textContent
+=====================================================================
+Doc nie używa innerHTML (po/10-przeglad-dom.txt), więc ten przypadek pokazano na stronie
+/security-demo, karta „5. Text vs HTML (XSS)”. Wersja PRZED nie trafia do aplikacji.
+
+PRZED (niebezpieczne – tylko w raporcie):
+    function showNote(container, text) {
+      container.innerHTML = "<p>" + text + "</p>";
+    }
+    Dla text = <img src=x onerror="alert('XSS')"> przeglądarka tworzy element <img>,
+    obraz „x” się nie ładuje i uruchamia się kod z onerror.
+
+PO (frontend/src/utils/domDemo.js):
+    export function renderAsText(container, text) {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = text;
+      container.replaceChildren(paragraph);
+    }
+    Te same znaki są widoczne jako tekst; w kontenerze jest tylko <p> z węzłem tekstowym.
+
+Analiza bez wykonywania (htmlParts): DOMParser.parseFromString(text, "text/html") buduje osobny,
+nieaktywny dokument (bez ładowania obrazów i uruchamiania skryptów) i pokazuje, jakie elementy
+i atrybuty on* utworzyłby innerHTML.
+
+Test PO: zob. po/10-tekst-vs-html.txt i .jpg.

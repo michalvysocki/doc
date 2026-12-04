@@ -1,0 +1,141 @@
+{
+  "cssvalidation" : {
+     "uri"       : "TextArea",
+     "checkedby" : "http://www.w3.org/2005/07/css-validator",
+     "csslevel"  : "css3",
+     "date"      : "2026-12-04T01:15:12Z",
+     "timestamp" : "1796390112658",
+     "validity"  : false,
+     "result"    : {
+		"errorcount"   : 11,
+		"warningcount" : 3
+                   }
+       ,
+     "errors"    : [
+  
+      { 
+	"source" : "file://localhost/TextArea",
+	"line"  : 2, 
+	"context" : "",
+        "type"    : "at-rule",
+	"message" : "Unrecognized at-rule \u201C@plugin\u201D"
+      }
+     ,
+  
+      { 
+	"source" : "file://localhost/TextArea",
+	"line"  : 4, 
+	"context" : "",
+        "type"    : "at-rule",
+	"message" : "Unrecognized at-rule \u201C@theme\u201D"
+      }
+     ,
+  
+      { 
+	"source" : "file://localhost/TextArea",
+	"line"  : 26, 
+	"context" : "",
+        "type"    : "at-rule",
+	"message" : "Unrecognized at-rule \u201C@utility\u201D"
+      }
+     ,
+  
+      { 
+	"source" : "file://localhost/TextArea",
+	"line"  : 30, 
+	"context" : "",
+        "type"    : "at-rule",
+	"message" : "Unrecognized at-rule \u201C@utility\u201D"
+      }
+     ,
+  
+      { 
+	"source" : "file://localhost/TextArea",
+	"line"  : 34, 
+	"context" : "",
+        "type"    : "at-rule",
+	"message" : "Unrecognized at-rule \u201C@utility\u201D"
+      }
+     ,
+  
+      { 
+	"source" : "file://localhost/TextArea",
+	"line"  : 38, 
+	"context" : "",
+        "type"    : "at-rule",
+	"message" : "Unrecognized at-rule \u201C@utility\u201D"
+      }
+     ,
+  
+      { 
+	"source" : "file://localhost/TextArea",
+	"line"  : 42, 
+	"context" : "",
+        "type"    : "at-rule",
+	"message" : "Unrecognized at-rule \u201C@utility\u201D"
+      }
+     ,
+  
+      { 
+	"source" : "file://localhost/TextArea",
+	"line"  : 46, 
+	"context" : "",
+        "type"    : "at-rule",
+	"message" : "Unrecognized at-rule \u201C@utility\u201D"
+      }
+     ,
+  
+      { 
+	"source" : "file://localhost/TextArea",
+	"line"  : 50, 
+	"context" : "",
+        "type"    : "at-rule",
+	"message" : "Unrecognized at-rule \u201C@utility\u201D"
+      }
+     ,
+  
+      { 
+	"source" : "file://localhost/TextArea",
+	"line"  : 54, 
+	"context" : "",
+        "type"    : "at-rule",
+	"message" : "Unrecognized at-rule \u201C@utility\u201D"
+      }
+     ,
+  
+      { 
+	"source" : "file://localhost/TextArea",
+	"line"  : 59, 
+	"context" : "",
+        "type"    : "at-rule",
+	"message" : "Unrecognized at-rule \u201C@utility\u201D"
+      }
+                   ]
+       ,
+     "warnings"   : [
+      {
+         "source"  : "file://localhost/TextArea",
+         "line"    : 1,
+         "message" :  "Imported style sheets are not checked in direct input and file upload modes",
+         "type"    :  "unsupported-import",
+         "level"   : 0
+      }
+     ,
+      {
+         "source"  : "file://localhost/TextArea",
+         "line"    : 86,
+         "message" :  "Due to their dynamic nature, CSS variables are currently not statically checked",
+         "type"    :  "css-variable",
+         "level"   : 0
+      }
+     ,
+      {
+         "source"  : "file://localhost/TextArea",
+         "line"    : 112,
+         "message" :  "Due to their dynamic nature, CSS variables are currently not statically checked",
+         "type"    :  "css-variable",
+         "level"   : 0
+      }
+                     ]
+    }
+}

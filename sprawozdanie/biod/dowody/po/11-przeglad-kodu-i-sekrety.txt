@@ -1,0 +1,38 @@
+Krok 11 – przegląd kodu i skan sekretów (2026-12-04)
+
+1) Pozostałości debugowania i komentarze
+   grep "console.log|debugger|TODO|FIXME|XXX|HACK" w frontend/src i backend/src → 0 trafień.
+   ruff (backend) i eslint (frontend) → bez uwag (zob. krok 12).
+   print() w backendzie – tylko w blokach `if __name__ == "__main__":` (ręczne próby z czasu pisania kodu,
+   nie uruchamiają się w aplikacji):
+     backend/src/openrouter.py   (~30 linii przykładowego tekstu + get_embeddings – płatne wywołanie przy
+                                  ręcznym uruchomieniu modułu)
+     backend/src/indexing.py, backend/src/vectorstore.py, backend/src/database.py
+     backend/src/index_lessons.py – to celowy skrypt CLI (indeksowanie lekcji), zostaje.
+   Komentarze ujawniające informacje: nie znaleziono (komentarze opisują działanie kodu, bez haseł/adresów).
+
+2) Dane wpisane na stałe
+   - API_URL domyślnie http://localhost:8000 (frontend/src/utils/api.js) i FRONTEND_ORIGINS domyślnie
+     http://localhost:5173 (backend/src/main.py) – wartości dla dev, nadpisywane zmiennymi środowiska;
+     na produkcji serve.py serwuje front i API z jednego originu.
+   - docker-compose.yml: POSTGRES_PASSWORD=doc i DATABASE_URL z hasłem „doc” – lokalna baza dev
+     (produkcja: Neon, adres w zmiennej środowiska na Render, nie w repo).
+     ZNALEZISKO: porty publikowane jako "5432:5432", "8000:8000", "5173:5173", czyli na wszystkich
+     interfejsach. Test: `nc -z 10.1.100.11 5432` (adres komputera w sieci lokalnej) → połączenie udane.
+     Każdy w tej samej sieci (np. publiczne Wi-Fi) może połączyć się z bazą dev, znając domyślne hasło „doc”.
+     DO POPRAWY (A02 Security Misconfiguration).
+
+3) Sekrety – pliki bieżące
+   wzorce: sk-or-v1-…, sk-ant-…, AKIA…, -----BEGIN … PRIVATE KEY-----, ghp_…, github_pat_…, xox?-…,
+   postgres://użytkownik:hasło@
+   śledzone pliki (git ls-files -co --exclude-standard, bez sprawozdanie/) → tylko lokalne hasło „doc”
+   (pkt 2) w docker-compose.yml i backend/.env_template. Kluczy API: 0.
+   .env nie jest śledzony; .gitignore: **/.env, **/.env.local, **/.env.*.local. Plik backend/.env nie był
+   czytany (zasada projektu).
+
+4) Sekrety – cała historia git (git log --all -p)
+   1 unikalny sekret: klucz OpenRouter sk-or-v1-46c… (73 znaki, format prawdziwego klucza),
+   dodany w 218b67a (2026-03-27, „feat: added vite and react frontend and docker”) w pliku .env,
+   usunięty w bdda207 (2026-03-27, „fix:stupidity”). Usunięcie pliku nie usuwa go z historii, a repo jest
+   publiczne. Działanie: klucz trzeba unieważnić na openrouter.ai (właściciel konta); przepisywanie historii
+   nie pomoże, jeśli klucz mógł już zostać skopiowany. Status: wymaga działania właściciela.

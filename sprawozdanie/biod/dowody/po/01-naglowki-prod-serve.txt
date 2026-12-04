@@ -1,0 +1,21 @@
+== / 200
+  content-type: text/html; charset=utf-8
+  accept-ranges: bytes
+  content-length: 12
+  last-modified: Fri, 04 Dec 2026 12:18:15 GMT
+  etag: "9f3950fdcd0e0efe44e01a0ff0209f03"
+  content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  x-content-type-options: nosniff
+  referrer-policy: strict-origin-when-cross-origin
+  x-frame-options: DENY
+  permissions-policy: camera=(), microphone=(), geolocation=()
+  strict-transport-security: max-age=31536000
+== /api/auth/me 401
+  content-length: 26
+  content-type: application/json
+  content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  x-content-type-options: nosniff
+  referrer-policy: strict-origin-when-cross-origin
+  x-frame-options: DENY
+  permissions-policy: camera=(), microphone=(), geolocation=()
+  strict-transport-security: max-age=31536000

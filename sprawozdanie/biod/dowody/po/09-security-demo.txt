@@ -1,0 +1,36 @@
+Krok 9 – strona /security-demo (Web Crypto API), dowód PO
+Data: 2026-12-04, lokalnie: http://localhost:5173/security-demo, konto tymczasowe biod-temp@example.invalid (usunięte po teście).
+Wszystko liczy się w przeglądarce; strona nie wysyła danych na serwer.
+
+1. SHA-256 i integralność (09-sha256.jpg)
+   - „Remember this hash” dla tekstu „Lesson notes: closures keep variables.”
+   - Zmiana ostatniego znaku na „!” → „Changed: the hash is different”, oba skróty widoczne i całkiem różne.
+   - Test jednostkowy: sha256("abc") = ba7816bf…f20015ad (wektor testowy z FIPS 180-2).
+
+2. localStorage nie jest zaufany (09-localstorage-zmieniona.jpg, 09-localstorage-uszkodzona-base64.jpg)
+   - Save note zapisuje {"text": "...", "sha256": "..."} pod kluczem doc-security-demo-note.
+   - Ręczna zmiana przez konsolę (javascript_tool): przed i po
+     przed: {"text":"Example note for the demo","sha256":"81a389c21583c7ab52527b7ab9e117dbb2d8a5a1d37366fffac14dcefdf599dc"}
+     po:    {"text":"Example note for the demo (changed by hand)","sha256":"81a389c2…f599dc"}
+     → Check stored note: „The note was changed: its hash does not match.”
+   - Wartość "{not json" → „The stored data is damaged (not valid JSON or fields missing).” (brak wyjątku, brak białej strony).
+   - Ograniczenie opisane na stronie: kto zmienia notatkę, może przeliczyć skrót; ochrona wymaga klucza (HMAC) albo serwera.
+     Dlatego sesja Doc jest w ciasteczku HttpOnly, nie w localStorage.
+   - Po teście klucz usunięty; localStorage pusty.
+
+3. Base64 to nie szyfrowanie (09-localstorage-uszkodzona-base64.jpg)
+   - „password123” → cGFzc3dvcmQxMjM= → z powrotem „password123” bez żadnego klucza.
+
+4. AES-GCM (09-aes-gcm-odszyfrowane.jpg, 09-aes-gcm-zmieniony-bit.jpg)
+   - Klucz 256 bit, generateKey(..., extractable: false), losowy IV 12 bajtów przy każdym szyfrowaniu.
+   - Encrypt → IV + szyfrogram (Base64); Decrypt → „Decrypted: Example note for the demo”.
+   - Tamper (zmiana 1 bitu pierwszego bajtu szyfrogramu) → Decrypt → „Decryption failed: the data was changed or the key is wrong.”
+     (znacznik uwierzytelniający GCM wykrywa zmianę).
+
+Konsola na /security-demo: brak błędów z dema. Jedyne wpisy z tej strony to 2× 401 z /api/auth/me
+(sprawdzenie sesji przed zalogowaniem — oczekiwane). Pozostałe wpisy w konsoli pochodzą z wcześniejszych
+wejść (dowód CSPT PRZED z kroku 6).
+
+Testy automatyczne (frontend, node --test src/utils/*.test.js): 12/12 zaliczonych, w tym 5 dla cryptoDemo.js:
+SHA-256 (wektor znany + zmiana litery), Base64 z polskimi znakami, AES-GCM (odszyfrowanie, nowy IV),
+AES-GCM (zmieniony szyfrogram i inny klucz odrzucone), notatka (missing/ok/changed/broken).

@@ -1,0 +1,34 @@
+Krok 10 – przegląd miejsc ryzyka DOM/XSS (frontend), 2026-12-04 14:07
+Polecenie: grep -rnE 'innerHTML|outerHTML|insertAdjacentHTML|dangerouslySetInnerHTML|document\.write|eval\(|new Function' frontend/src frontend/index.html
+Wynik (trafienia w SecurityDemoPage.jsx i domDemo.js to tylko tekst na stronie i komentarze demonstracji kroku 10,
+nie wywołania; w kodzie aplikacji przed krokiem 10 było 0 trafień):
+frontend/src/pages/SecurityDemoPage.jsx:286:          How innerHTML would read it (not put on the page)
+frontend/src/pages/SecurityDemoPage.jsx:313:        innerHTML reads text as HTML, so a typed tag becomes a real element and
+frontend/src/pages/SecurityDemoPage.jsx:315:        as text. Doc never uses innerHTML: React inserts text the same way, and
+
+W domDemo.js:
+4://   container.innerHTML = "<p>" + text + "</p>";
+15:// What innerHTML would build from this text. DOMParser makes a separate,
+
+Ustawienia renderowania Markdown (MarkdownContent.jsx):
+3:import remarkGfm from "remark-gfm";
+4:import remarkMath from "remark-math";
+5:import rehypeKatex from "rehype-katex";
+107:      remarkPlugins={[remarkGfm, remarkMath]}
+108:      rehypePlugins={[rehypeKatex]}
+109:      components={{
+
+Linki z danych (href={...}):
+frontend/src/components/CourseFilesList.jsx:25:                    href={fileContentUrl(file.id)}
+frontend/src/components/SourcesList.jsx:27:                href={source.url}
+frontend/src/components/AttachmentCard.jsx:8:          href={thumbnail}
+
+Wnioski:
+- React wstawia wartości {tekst} jako węzły tekstowe (textContent), nie jako HTML.
+- react-markdown bez rehype-raw: surowy HTML z lekcji/odpowiedzi modelu nie staje się elementami.
+- domyślny urlTransform react-markdown (defaultUrlTransform) przepuszcza tylko http(s), irc(s), mailto, xmpp
+  i adresy względne; javascript:, vbscript:, data: itp. zamienia na pusty adres.
+- SourcesList: link tylko dla http/https (isWebLink); inne adresy jako zwykły tekst.
+- AttachmentCard: href = fileContentUrl(file_uuid) – nasz endpoint API z UUID pliku (AttachmentList, MessageHistory).
+- CourseFilesList: href budowany z UUID pliku na nasz własny endpoint API.
+- KaTeX: rehype-katex z domyślnym trust=false (\href, \url, \htmlClass itp. nie tworzą aktywnych elementów).

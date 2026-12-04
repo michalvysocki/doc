@@ -1,0 +1,33 @@
+Krok 11 – poprawki i test PO (2026-12-04)
+
+1. <div> w <pre> (frontend/src/components/MarkdownContent.jsx)
+   PRZED: <pre>{SyntaxHighlighter PreTag="div"}</pre> → <pre><div>…</div></pre>
+          W3C: „Element div not allowed as child of element pre”
+   ZMIANA: własny komponent pre – blok z językiem oddaje tylko dziecko (SyntaxHighlighter sam tworzy <pre>),
+           blok bez języka zostaje w zwykłym <pre>; usunięto PreTag="div".
+   PO: w DOM <pre> ma dziecko CODE; W3C (11-html-po/wyniki/05-lekcja.json): 0 błędów znaczników.
+       Wygląd bloku kodu bez zmian (11-lekcja-blok-kodu-po.jpg vs zrzut przed: 11-html/05-lekcja).
+
+2. <img src=""> (SafeImage w MarkdownContent.jsx)
+   PRZED: ![picture](javascript:…) → urlTransform daje "" → <img src="">; React: „An empty string ("") was
+          passed to the src attribute” (przeglądarka mogła pobrać ponownie bieżącą stronę).
+   ZMIANA: brak adresu → <span class="text-faint">[opis]</span> (albo nic, gdy brak opisu).
+   PO: <span class="text-faint">[picture]</span>, 0 elementów <img>, 0 błędów w konsoli;
+       W3C (11-obraz-bez-adresu.json): 0 błędów znaczników.
+
+3. <section> bez nagłówka (frontend/src/pages/TasksTab.jsx)
+   ZMIANA: <section> → <div>. PO: W3C (06-zadania.json) bez ostrzeżenia „Section lacks heading”.
+
+4. Ukośniki w <meta … />, <link … /> (frontend/index.html) – NIE zmieniono.
+   Prettier (npm run format) dopisuje je z powrotem; to tylko komunikat „info”, HTML5 dopuszcza taki zapis.
+
+5. Porty dev tylko na 127.0.0.1 (docker-compose.yml) – zob. 11-porty-tylko-localhost.txt.
+
+6. Usunięte bloki `if __name__ == "__main__":` (ręczne próby, print()):
+   backend/src/openrouter.py (26 linii, w tym płatne wywołanie get_embeddings przy ręcznym uruchomieniu),
+   indexing.py (28), vectorstore.py (14), database.py (5) + nieużywany już import `text` (ruff --fix).
+
+Kontrola po zmianach: pytest 463 passed; ruff bez uwag, ruff format bez zmian; eslint bez uwag;
+prettier bez uwag; node --test 12/12; vite build OK.
+Pozostałe zgłoszenia W3C: CSS wstrzykiwany przez Vite dev (zob. 11-walidacja-css.txt) i 2 błędy biblioteki
+@xyflow/react na mapie (id markera, aria-label na div w <Controls>) – poza kodem Doc.

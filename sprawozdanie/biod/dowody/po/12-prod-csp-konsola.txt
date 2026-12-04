@@ -1,0 +1,27 @@
+Krok 12 – CSP w przeglądarce na wersji produkcyjnej (obraz Dockerfile.prod, http://localhost:8080, 2026-12-04)
+Konto i kurs tymczasowe (11-dane-tymczasowe.sql + obraz zewnętrzny w lekcji). Kontener bez klucza OpenRouter.
+
+1. Czy CSP nie psuje aplikacji (zdarzenia securitypolicyviolation + konsola):
+   lekcja (12-prod-lekcja-csp.jpg)      KaTeX: 2 wzory, fonty KaTeX_Main/Math/Size2 wczytane (font-src 'self');
+                                        podświetlanie kodu: 7 kolorowanych fragmentów (style inline – 'unsafe-inline'
+                                        tylko dla style-src); fonty Inter i JetBrains Mono wczytane; 0 naruszeń
+   obraz z innej strony                 najpierw przycisk „Image from www.python.org (Python logo), click to load”;
+                                        po kliknięciu wczytany z https (img-src https:), referrerpolicy=no-referrer;
+                                        0 naruszeń (12-prod-lekcja-obraz-po-kliknieciu.jpg)
+   mapa kursu (@xyflow)                 2 węzły, 1 krawędź; 0 naruszeń
+   /security-demo                       SHA-256 (Web Crypto) działa; 1 zgłoszenie script-src-attr – z karty 5:
+                                        htmlParts() parsuje przykładowy ładunek <img onerror=…> przez DOMParser,
+                                        a Chrome stosuje CSP strony też do tego dokumentu i blokuje atrybut
+                                        onerror (bundle index-*.js, wywołanie new DOMParser().parseFromString).
+                                        Nic się nie wykonało – to potwierdzenie działania CSP, nie błąd.
+   konsola                              poza tym jedynie 401 z /api/auth/me przed zalogowaniem.
+
+2. Czy CSP blokuje wstrzyknięty kod (symulacja ataku z pominięciem Reacta, javascript_tool):
+   - <script> z kodem w treści            → zablokowany: script-src-elem (enforce)
+   - <img src=x onerror="…"> przez innerHTML → zablokowany: script-src-attr (enforce)
+   - <script src="https://example.com/evil.js"> → zablokowany: script-src-elem (enforce)
+   wykonane: [] (żaden z trzech nie zadziałał)
+   Porównanie bez CSP (serwer dev Vite, bez nagłówków): zob. 12-dev-bez-csp.txt.
+
+Wniosek: CSP jest drugą warstwą obrony – nawet gdyby kod HTML trafił do strony mimo Reacta
+i react-markdown, skrypty i atrybuty zdarzeń nie zostaną wykonane.

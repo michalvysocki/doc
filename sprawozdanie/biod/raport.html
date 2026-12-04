@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Raport: audyt bezpieczeństwa aplikacji Doc</title>
+<style>
+  @page { size: A4; margin: 2.3cm 2cm 2.3cm 2.3cm; }
+  :root { --ink: #111; --muted: #555; --line: #bbb; --soft: #f3f3f3; --ok: #1d5e2a; --warn: #8a1c1c; }
+  html { -webkit-print-color-adjust: exact; }
+  body { font-family: "Times New Roman", Times, serif; font-size: 11.5pt; line-height: 1.4; color: var(--ink); margin: 0; background: #fff; }
+  h1, h2, h3 { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; line-height: 1.25; page-break-after: avoid; }
+  h2 { font-size: 14.5pt; margin: 0 0 9pt; padding-bottom: 4pt; border-bottom: 1px solid var(--line); }
+  h3 { font-size: 12pt; margin: 13pt 0 5pt; }
+  p { margin: 0 0 7pt; text-align: justify; hyphens: auto; }
+  ul, ol { margin: 0 0 7pt; padding-left: 18pt; }
+  li { margin-bottom: 2pt; text-align: justify; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 8.8pt; background: var(--soft); padding: 0 2pt; border-radius: 2pt; }
+  pre { font-family: Menlo, Consolas, monospace; font-size: 8.3pt; line-height: 1.35; background: #f6f6f6; border: 1px solid #ddd; border-radius: 3pt; padding: 6pt 8pt; margin: 3pt 0 8pt; white-space: pre-wrap; page-break-inside: avoid; }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  .chapter { page-break-before: always; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 9pt; font-size: 9.6pt; line-height: 1.3; }
+  th, td { border: 1px solid var(--line); padding: 2.5pt 5pt; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 8.8pt; }
+  tr { page-break-inside: avoid; }
+  td code { font-size: 8.2pt; }
+  .small { font-size: 8.8pt; }
+  .ok { color: var(--ok); font-weight: bold; }
+  .warn { color: var(--warn); font-weight: bold; }
+  figure { margin: 8pt 0 10pt; page-break-inside: avoid; text-align: center; }
+  figure img { max-width: 100%; border: 1px solid #ccc; }
+  figure.pair { display: flex; gap: 8pt; justify-content: center; align-items: flex-start; }
+  figure.pair > div { flex: 1; }
+  figure.pair img { width: 100%; }
+  figcaption, .cap { font-size: 9.3pt; color: var(--muted); margin-top: 3pt; text-align: center; }
+  .note { font-size: 10pt; color: var(--muted); }
+  .box { border: 1px solid var(--line); background: #fafafa; padding: 6pt 9pt; margin: 4pt 0 9pt; page-break-inside: avoid; }
+
+  /* Strona tytułowa */
+  .title { height: 23cm; display: flex; flex-direction: column; justify-content: space-between; text-align: center; }
+  .title .uni { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 13pt; letter-spacing: .5pt; }
+  .title .uni small { display: block; font-size: 11pt; color: var(--muted); margin-top: 3pt; letter-spacing: 0; }
+  .title .course { font-size: 12pt; color: var(--muted); margin-top: 3cm; }
+  .title h1 { font-size: 20pt; margin: 10pt 1cm 6pt; }
+  .title .sub { font-size: 12pt; color: var(--muted); }
+  .title dl { display: grid; grid-template-columns: auto auto; justify-content: end; gap: 3pt 10pt; text-align: left; font-size: 11.5pt; margin: 0; }
+  .title dt { color: var(--muted); }
+  .title dd { margin: 0; }
+  .title .place { font-size: 11.5pt; }
+
+  /* Spis treści */
+  .toc ol { list-style: none; padding: 0; }
+  .toc li { display: flex; gap: 6pt; margin-bottom: 4pt; }
+  .toc li span:first-child { width: 20pt; }
+  .toc li span:nth-child(2) { flex: 1; display: flex; }
+  .toc li span:nth-child(2)::after { content: ''; flex: 1; border-bottom: 1px dotted #999; margin: 0 4pt 4pt; }
+  .toc li span:nth-child(3) { min-width: 14pt; text-align: right; }
+  .bib { list-style: none; padding: 0; counter-reset: bib; }
+  .bib li { counter-increment: bib; text-align: left; font-size: 10pt; line-height: 1.35; padding-left: 24pt; text-indent: -24pt; margin-bottom: 5pt; word-break: break-word; }
+  .bib li::before { content: '[' counter(bib) '] '; display: inline-block; width: 24pt; text-indent: 0; }
+</style>
+</head>
+<body>
+
+<section class="title">
+  <div class="uni">
+    POLITECHNIKA RZESZOWSKA
+    <small>Wydział Matematyki i Fizyki Stosowanej<br>Kierunek: Inżynieria i analiza danych</small>
+  </div>
+  <div>
+    <div class="course">Projekt z przedmiotu „Bezpieczeństwo i ochrona danych”</div>
+    <h1>Audyt bezpieczeństwa, analiza podatności i zabezpieczenie aplikacji internetowej</h1>
+    <div class="sub">na przykładzie aplikacji edukacyjnej Doc</div>
+  </div>
+  <dl>
+    <dt>Autor:</dt><dd>Michał Wysocki</dd>
+    <dt>Nr albumu:</dt><dd>179995</dd>
+    <dt>Rok / grupa:</dt><dd>III rok, grupa L6</dd>
+    <dt>Rok akademicki:</dt><dd>2026/2027</dd>
+    <dt>Prowadzący:</dt><dd>mgr Jakub Kuźniar</dd>
+  </dl>
+  <div class="place">Rzeszów, grudzień 2026</div>
+</section>
+
+<section class="chapter toc">
+  <h2>Spis treści</h2>
+  <ol>
+    <li><span>1.</span><span>Cel i zakres projektu</span><span>3</span></li>
+    <li><span>2.</span><span>Opis aplikacji i technologii</span><span>4</span></li>
+    <li><span>3.</span><span>Inwentaryzacja i klasyfikacja danych</span><span>5</span></li>
+    <li><span>4.</span><span>Model zagrożeń i ocena ryzyka</span><span>6</span></li>
+    <li><span>5.</span><span>Analiza OWASP Top 10:2025</span><span>7</span></li>
+    <li><span>6.</span><span>Walidacja kodu HTML, CSS i JavaScript</span><span>8</span></li>
+    <li><span>7.</span><span>Walidacja danych i wyrażenia regularne</span><span>9</span></li>
+    <li><span>8.</span><span>DOM, XSS i scenariusz Injection</span><span>11</span></li>
+    <li><span>9.</span><span>Skróty, integralność, hasła i szyfrowanie</span><span>14</span></li>
+    <li><span>10.</span><span>Przechowywanie danych, biblioteki i konfiguracja</span><span>16</span></li>
+    <li><span>11.</span><span>Tabela podatności i problemów</span><span>19</span></li>
+    <li><span>12.</span><span>Testy bezpieczeństwa</span><span>20</span></li>
+    <li><span>13.</span><span>Zestawienie PRZED / PO</span><span>22</span></li>
+    <li><span>14.</span><span>Wnioski i ograniczenia</span><span>24</span></li>
+    <li><span>A.</span><span>Lista kontrolna i dowody</span><span>25</span></li>
+    <li><span></span><span>Bibliografia</span><span>25</span></li>
+  </ol>
+</section>
+
+<!-- 1 -->
+<section class="chapter">
+  <h2>1. Cel i zakres projektu</h2>
+  <p>Celem projektu był audyt bezpieczeństwa własnej aplikacji internetowej Doc, znalezienie słabych miejsc
+  i poprawienie ich w kodzie. Prace objęły inwentaryzację danych, model zagrożeń, analizę kategorii
+  OWASP Top 10:2025, walidację kodu i danych, analizę DOM/XSS, demonstrację funkcji skrótu i szyfrowania,
+  przegląd bibliotek i konfiguracji oraz zestaw testów bezpieczeństwa.</p>
+  <p>Wszystkie testy wykonano wyłącznie na własnej aplikacji, lokalnie: na kontach i danych tymczasowych
+  (adresy <code>@example.invalid</code>), które po każdym teście usuwano, sprawdzając, że prawdziwe dane
+  (1 użytkownik, 3 kursy, 179 tematów) się nie zmieniły. Testy nie wywoływały płatnego modelu językowego:
+  w testach automatycznych połączenie z OpenRouter jest zablokowane, a konta tymczasowe nie miały klucza.
+  Wdrożenia produkcyjnego (Render) nie testowano – zamiast tego uruchomiono lokalnie obraz produkcyjny.</p>
+  <p>Punkt wyjścia to commit <code>7958532</code> (4.12.2026). Wprowadzono <b>12 grup rzeczywistych zmian</b>
+  (rozdz. 13), wszystkie nowe. Zabezpieczenia przed prompt injection z wcześniejszego projektu
+  (commity 971f98c, 57ad323, a80f7ca) są tu opisane tylko jako istniejące mechanizmy.</p>
+  <table>
+    <tr><th>Wymaganie (pkt 5)</th><th>Minimum</th><th>W projekcie</th><th>Rozdział</th></tr>
+    <tr><td>RegExp</td><td>3 wzorce</td><td>3 wzorce (e-mail, klucz OpenRouter, UUID) + wzorzec klucza w API</td><td>7</td></tr>
+    <tr><td>Walidacja JavaScript</td><td>3 reguły poza HTML5</td><td>5 reguł (hasło, powtórzenie hasła, e-mail, limit tekstu, klucz)</td><td>7</td></tr>
+    <tr><td>DOM/XSS PRZED/PO</td><td>1 przypadek</td><td>2 (CSPT, innerHTML → textContent) + test ładunków XSS</td><td>8</td></tr>
+    <tr><td>Hashing / szyfrowanie</td><td>po 1 demonstracji</td><td>SHA-256, integralność localStorage, Base64, AES-GCM</td><td>9</td></tr>
+    <tr><td>Biblioteki</td><td>wszystkie użyte</td><td>npm (28 bezpośrednich), Python (116 w lockfile), obrazy Docker</td><td>10</td></tr>
+    <tr><td>Tabela problemów</td><td>8</td><td>18</td><td>11</td></tr>
+    <tr><td>Testy bezpieczeństwa</td><td>10</td><td>23 (14 grup automatycznych + 9 ręcznych)</td><td>12</td></tr>
+    <tr><td>PRZED/PO</td><td>5 zmian</td><td>12</td><td>13</td></tr>
+  </table>
+</section>
+
+<!-- 2 -->
+<section class="chapter">
+  <h2>2. Opis aplikacji i technologii</h2>
+  <p><b>Doc</b> to aplikacja do nauki z pomocą modelu językowego. Użytkownik opisuje, czego chce się nauczyć
+  (opcjonalnie dodaje pliki PDF/DOCX), a aplikacja buduje mapę tematów kursu, generuje lekcje i zadania,
+  ocenia odpowiedzi i planuje powtórki. Przy lekcji i kursie działa czat z dostępem do materiałów (RAG).
+  Każdy użytkownik podaje własny klucz OpenRouter, którym opłaca wywołania modelu.</p>
+  <table>
+    <tr><th>Warstwa</th><th>Technologie (wersje z plików lock)</th></tr>
+    <tr><td>Frontend (SPA)</td><td>React 19.3.1, React Router 8.5.3, Vite 8.4.1, Tailwind CSS 4.3.3 + @tailwindcss/typography 0.5.20,
+      react-markdown 10.1.0 + remark-gfm 4.0.1 + remark-math 6.0.0 + rehype-katex 7.0.1 (KaTeX 0.19.0),
+      react-syntax-highlighter 16.1.1, @xyflow/react 12.12.0 (mapa), lucide-react 1.31.0, fonty @fontsource (lokalnie, bez CDN)</td></tr>
+    <tr><td>Backend (API)</td><td>Python 3.12, FastAPI 0.135.2 / Starlette 1.10.0, Pydantic 2.12.5, SQLAlchemy 2.0.51, Alembic 1.20.0,
+      psycopg 3.3.6, argon2-cffi 25.1.0, cryptography 50.0.2 (Fernet), LlamaIndex 0.14.23, markitdown 0.1.7, pypdf 6.21.4, uvicorn 0.42.0</td></tr>
+    <tr><td>Dane</td><td>PostgreSQL 17 + pgvector (wektory fragmentów dokumentów)</td></tr>
+    <tr><td>Usługi zewnętrzne</td><td>OpenRouter (model językowy i embeddingi, klucz użytkownika)</td></tr>
+    <tr><td>Uruchomienie</td><td>lokalnie: Docker Compose (db, backend, frontend – serwer dev Vite);
+      produkcja: jeden obraz z <code>Dockerfile.prod</code> (FastAPI serwuje API pod <code>/api</code> i zbudowany front pod <code>/</code>),
+      hosting Render (HTTPS), baza Neon</td></tr>
+  </table>
+  <p>Uwierzytelnianie: rejestracja e-mailem i hasłem, hasło przechowywane jako skrót Argon2id. Po zalogowaniu
+  serwer ustawia ciasteczko <code>doc_session</code> z losowym tokenem (32 bajty), a w bazie zapisuje tylko
+  SHA-256 tego tokenu. Każdy zasób (kurs, temat, plik, zadanie) jest sprawdzany pod kątem właściciela; cudzy
+  zasób wygląda jak nieistniejący (404).</p>
+</section>
+
+<!-- 3 -->
+<section class="chapter">
+  <h2>3. Inwentaryzacja i klasyfikacja danych</h2>
+  <h3>3.1. Dane wejściowe</h3>
+  <table>
+    <tr><th>Pole / źródło</th><th>Typ i ograniczenia (po zmianach)</th></tr>
+    <tr><td>Logowanie: e-mail, hasło</td><td><code>type="email"</code>, maxLength 255; hasło 8–256 (stare konta)</td></tr>
+    <tr><td>Rejestracja: e-mail, hasło, powtórzenie hasła</td><td>RegExp e-mail; hasło 12–256 + reguły (rozdz. 7)</td></tr>
+    <tr><td>Cel kursu (textarea), pliki</td><td>maxLength 4000; PDF/DOCX/obrazy z limitem rozmiaru po stronie serwera</td></tr>
+    <tr><td>Czat lekcji i kursu</td><td>maxLength 8000, pusta wiadomość zablokowana</td></tr>
+    <tr><td>Odpowiedź na zadanie</td><td>maxLength 20000</td></tr>
+    <tr><td>„About me” (opis ucznia)</td><td>maxLength 2000</td></tr>
+    <tr><td>Klucz OpenRouter</td><td><code>type="password"</code>, maxLength 80, <code>pattern</code> + sprawdzenie w JS i w API</td></tr>
+    <tr><td>Adres strony (id kursu i tematu)</td><td>musi być UUID (rozdz. 8.1)</td></tr>
+    <tr><td>Odpowiedzi modelu (lekcje, czat)</td><td>dane niezaufane – Markdown bez surowego HTML</td></tr>
+  </table>
+  <h3>3.2. Klasyfikacja i przechowywanie</h3>
+  <table>
+    <tr><th>Dane</th><th>Klasa</th><th>Gdzie i jak</th></tr>
+    <tr><td>Hasło</td><td>poufne</td><td>baza: tylko skrót Argon2id (sól, wolna funkcja)</td></tr>
+    <tr><td>Token sesji</td><td>poufne</td><td>ciasteczko HttpOnly, SameSite=Lax, Secure (prod); baza: SHA-256 tokenu; 30 dni</td></tr>
+    <tr><td>Klucz OpenRouter</td><td>poufne (pieniądze)</td><td>baza: zaszyfrowany (Fernet, klucz w zmiennej środowiska); API zwraca tylko końcówkę</td></tr>
+    <tr><td>E-mail</td><td>osobowe</td><td>baza; w logach zamaskowany (<code>a***@x.pl</code>)</td></tr>
+    <tr><td>„About me”, rozmowy, pliki</td><td>osobowe / potencjalnie poufne</td><td>baza (pliki i fragmenty), dostęp tylko właściciela</td></tr>
+    <tr><td>Kursy, lekcje, zadania</td><td>zwykłe</td><td>baza, dostęp tylko właściciela</td></tr>
+    <tr><td>Notatka demonstracyjna</td><td>publiczne (przykład)</td><td>localStorage – tylko na stronie <code>/security-demo</code></td></tr>
+  </table>
+  <p><b>Minimalizacja:</b> aplikacja zbiera tylko e-mail (login) i hasło; nie pyta o imię, wiek ani inne dane.
+  „About me” jest dobrowolne. Aplikacja nie używa sessionStorage, a localStorage tylko na stronie demonstracyjnej
+  (przed projektem – wcale). Nie ma analityki ani zewnętrznych skryptów (brak CDN).</p>
+</section>
+
+<!-- 4 -->
+<section class="chapter">
+  <h2>4. Model zagrożeń i ocena ryzyka</h2>
+  <p class="note">P – prawdopodobieństwo, W – wpływ (N niskie, Ś średnie, W wysokie), ryzyko oceniono dla stanu PRZED zmianami.</p>
+  <table class="small">
+    <tr><th>Nr</th><th>Zasób</th><th>Zagrożenie i scenariusz</th><th>Słabość</th><th>Skutek</th><th>P</th><th>W</th><th>Ryzyko</th><th>Zabezpieczenie</th></tr>
+    <tr><td>Z1</td><td>konto</td><td>zgadywanie hasła (brute force, listy wyciekłych haseł)</td><td>brak limitu prób, hasła od 8 znaków</td><td>przejęcie konta, użycie klucza OpenRouter</td><td>Ś</td><td>W</td><td>wysokie</td><td>limit 5 prób / 15 min (429), polityka haseł, Argon2id</td></tr>
+    <tr><td>Z2</td><td>dane kursów</td><td>spreparowany link <code>/courses/..%2F…</code> kieruje zapytania na inny endpoint (CSPT); dostęp do cudzego id</td><td>id z adresu bez sprawdzenia</td><td>zapytania w imieniu ofiary, awaria strony</td><td>Ś</td><td>W</td><td>wysokie</td><td>UUID w adresie (ValidIds), kontrola właściciela w API (było)</td></tr>
+    <tr><td>Z3</td><td>sesja w przeglądarce</td><td>XSS: model po prompt injection albo użytkownik wstawia HTML/JS do lekcji, tytułu, źródeł</td><td>renderowanie treści niezaufanych</td><td>wykonanie kodu w imieniu użytkownika</td><td>N</td><td>W</td><td>średnie</td><td>React (tekst), Markdown bez HTML, filtr adresów, CSP</td></tr>
+    <tr><td>Z4</td><td>klucz OpenRouter</td><td>wyciek przez repozytorium, logi lub komunikaty błędów</td><td>klucz w historii git, szczegóły błędów dostawcy w UI</td><td>koszty finansowe</td><td>W</td><td>W</td><td>wysokie</td><td>Fernet, RegExp, ukrycie błędów; unieważnienie klucza</td></tr>
+    <tr><td>Z5</td><td>kod aplikacji</td><td>podatna lub podmieniona zależność (npm, PyPI, obraz Docker)</td><td>14 + 178 znanych podatności, pakiet z GitHuba, obrazy po tagu</td><td>wykonanie obcego kodu</td><td>Ś</td><td>W</td><td>wysokie</td><td>audyt, aktualizacje, lockfile, <code>npm ci</code>, skróty sha256</td></tr>
+    <tr><td>Z6</td><td>baza dev</td><td>osoba w tej samej sieci (np. publiczne Wi-Fi) łączy się z bazą</td><td>porty na wszystkich interfejsach, hasło „doc” w repo</td><td>odczyt/zmiana danych</td><td>Ś</td><td>Ś</td><td>średnie</td><td>porty tylko 127.0.0.1</td></tr>
+    <tr><td>Z7</td><td>informacje techniczne</td><td>rozpoznanie aplikacji, wyciek danych w odpowiedziach błędów</td><td>publiczne <code>/api/docs</code>, echo pól (z hasłem) w 422</td><td>łatwiejszy atak, hasło w logach pośredników</td><td>W</td><td>Ś</td><td>średnie</td><td>dokumentacja wyłączona, odpowiedzi bez danych</td></tr>
+    <tr><td>Z8</td><td>interfejs</td><td>clickjacking – strona osadzona w ramce obcej witryny</td><td>brak frame-ancestors / X-Frame-Options</td><td>kliknięcia w imieniu użytkownika</td><td>N</td><td>Ś</td><td>niskie</td><td><code>frame-ancestors 'none'</code>, <code>X-Frame-Options: DENY</code></td></tr>
+  </table>
+</section>
+
+<!-- 5 -->
+<section class="chapter">
+  <h2>5. Analiza OWASP Top 10:2025</h2>
+  <p>Przeanalizowano 9 z 10 kategorii; kategoria A08 (integralność oprogramowania i danych) jest częściowo
+  ujęta w A03 i rozdz. 9.</p>
+  <table class="small">
+    <tr><th>Kategoria</th><th>Czy dotyczy Doc i jak</th><th>Działanie</th></tr>
+    <tr><td>A01 Broken Access Control</td><td>Tak – każdy zasób ma właściciela. API sprawdza właściciela (zależności <code>owned_*</code>, 404 dla cudzych). Słabość po stronie frontu: CSPT – id z adresu trafiał do ścieżki zapytania.</td><td>nowe: walidacja UUID przed użyciem id; testy 37 tras wymagających logowania (istniejące)</td></tr>
+    <tr><td>A02 Security Misconfiguration</td><td>Tak – brak nagłówków bezpieczeństwa i CSP, publiczna dokumentacja API, porty dev otwarte na sieć.</td><td>nowe: CSP i 5 nagłówków, <code>API_DOCS</code> domyślnie wyłączone, porty 127.0.0.1</td></tr>
+    <tr><td>A03 Software Supply Chain Failures</td><td>Tak – 14 podatności npm (1 krytyczna), 178 w pakietach Python, zależność z GitHuba bez wersji, <code>npm install</code> w obrazie, obrazy po tagu.</td><td>nowe: aktualizacje, rejestr npm, <code>npm ci</code>, obrazy przypięte skrótem</td></tr>
+    <tr><td>A04 Cryptographic Failures</td><td>Częściowo – hasła Argon2id, klucz Fernet, token jako SHA-256 (poprawnie). Problem: prawdziwy klucz w historii git.</td><td>wykryty klucz – do unieważnienia; demonstracja kryptografii (rozdz. 9)</td></tr>
+    <tr><td>A05 Injection</td><td>SQL: zapytania SQLAlchemy są parametryzowane. XSS: React i Markdown bez HTML. Prompt injection: detektor i obrona z wcześniejszego projektu.</td><td>nowe: CSP jako druga warstwa, test ładunków, demonstracja innerHTML/textContent</td></tr>
+    <tr><td>A06 Insecure Design</td><td>Tak – brak limitów długości części pól (czat, cel kursu) i walidacji po stronie przeglądarki.</td><td>nowe: limity i reguły JS + limity w API</td></tr>
+    <tr><td>A07 Authentication Failures</td><td>Tak – brak limitu prób logowania, słaba polityka haseł. Sesje poprawne (HttpOnly, wylogowanie unieważnia token).</td><td>nowe: limit 5/15 min, hasła 12+ i reguły NIST</td></tr>
+    <tr><td>A09 Security Logging &amp; Alerting Failures</td><td>Częściowo – brak logów nieudanych logowań; ryzyko zapisania danych osobowych w logach.</td><td>nowe: ostrzeżenia o nieudanych logowaniach i blokadzie z zamaskowanym e-mailem; szczegóły błędów dostawcy w logu, nie w UI</td></tr>
+    <tr><td>A10 Mishandling of Exceptional Conditions</td><td>Tak – 422 zwracał dane wejściowe, błędy dostawcy szły do UI, brak połączenia i uszkodzony strumień dawały surowe wyjątki.</td><td>nowe: jedno zdanie w 422, krótkie rady dla użytkownika, obsługa braku sieci i uszkodzonej odpowiedzi</td></tr>
+  </table>
+</section>
+
+<!-- 6 -->
+<section class="chapter">
+  <h2>6. Walidacja kodu HTML, CSS i JavaScript</h2>
+  <h3>6.1. HTML (W3C Nu Html Checker)</h3>
+  <p>Doc jest aplikacją jednostronicową, więc plik <code>index.html</code> zawiera tylko pusty kontener.
+  Dlatego sprawdzono także 10 migawek wyrenderowanego DOM (logowanie, rejestracja, nowy kurs, kurs – lista
+  i mapa, lekcja z kodem, tabelą i wzorami, zadania, powtórka, demo, panele ustawień) na danych tymczasowych.</p>
+  <table>
+    <tr><th>Zgłoszenie</th><th>Źródło</th><th>Działanie</th></tr>
+    <tr><td><code>div</code> nie może być dzieckiem <code>pre</code> (lekcja)</td><td>MarkdownContent: Markdown tworzy <code>&lt;pre&gt;</code>, a w nim podświetlacz z <code>PreTag="div"</code></td><td class="ok">poprawione</td></tr>
+    <tr><td>„Section lacks heading” (zadania)</td><td>TasksTab: <code>&lt;section&gt;</code> bez nagłówka</td><td class="ok">poprawione (<code>div</code>)</td></tr>
+    <tr><td>Ukośnik w <code>&lt;meta … /&gt;</code> (info)</td><td>index.html – styl wymuszany przez Prettier, dopuszczalny w HTML5</td><td>bez zmian</td></tr>
+    <tr><td><code>id</code> markera z niedozwolonymi znakami, <code>aria-label</code> na <code>div</code></td><td>biblioteka @xyflow/react (mapa)</td><td>poza kodem Doc</td></tr>
+    <tr><td>„CSS: Unrecognized at-rule @property” itp.</td><td>CSS wstrzykiwany przez serwer dev Vite</td><td>zob. 6.2</td></tr>
+  </table>
+  <p>Po poprawkach walidator nie zgłasza błędów znaczników w kodzie Doc.</p>
+  <h3>6.2. CSS (W3C CSS Validator)</h3>
+  <p>Własny arkusz <code>index.css</code>: 11 „błędów” to dyrektywy Tailwind 4 (<code>@theme</code>, <code>@utility</code>,
+  <code>@plugin</code>), które kompilator zamienia na zwykły CSS. Zbudowany arkusz: 23 „błędy” dotyczą nowszego CSS,
+  którego walidator nie obsługuje (<code>@property</code> – Baseline 2024, <code>@container</code>, <code>margin-trim</code>),
+  ostrzeżenia – prefiksów przeglądarek i nazw fontów bez cudzysłowów po minifikacji. Budowanie przez Lightning CSS
+  kończy się bez błędów, więc <b>brak błędów składni wpływających na działanie</b>.</p>
+  <h3>6.3. Konsola i przegląd kodu</h3>
+  <p>Typowa ścieżka (logowanie z błędnym hasłem i blokadą, rejestracja, kurs, mapa, lekcja, zadania, powtórka,
+  demo, ustawienia) – <b>0 nieobsłużonych wyjątków</b>. W konsoli pojawiają się tylko wpisy przeglądarki o odpowiedziach
+  401/429, które aplikacja obsługuje. Znaleziono ostrzeżenie React o <code>&lt;img src=""&gt;</code> (obraz, któremu filtr
+  usunął adres <code>javascript:</code>) – poprawione: zamiast obrazu wyświetla się jego opis.</p>
+  <p>Przegląd kodu: brak <code>console.log</code>, <code>debugger</code>, TODO; ruff i ESLint bez uwag. Usunięto ręczne
+  bloki próbne <code>if __name__ == "__main__"</code> z czterech modułów (jeden z nich przy ręcznym uruchomieniu wywoływał
+  płatny model). Skan sekretów – rozdz. 10.4.</p>
+</section>
+
+<!-- 7 -->
+<section class="chapter">
+  <h2>7. Walidacja danych i wyrażenia regularne</h2>
+  <h3>7.1. HTML5 i reguły JavaScript</h3>
+  <p>HTML5: <code>type="email"</code> i <code>type="password"</code>, <code>required</code>, <code>minLength</code>/<code>maxLength</code>
+  we wszystkich polach tekstowych, <code>pattern</code> dla klucza OpenRouter, <code>autocomplete</code>.
+  Walidacja w przeglądarce jest tylko wygodą – te same reguły sprawdza API (Pydantic), bo żądanie można wysłać z pominięciem formularza.</p>
+  <table>
+    <tr><th>Reguła JS (<code>frontend/src/utils/validation.js</code>)</th><th>Działanie</th></tr>
+    <tr><td><code>newPasswordProblem</code></td><td>12–256 znaków; nie zawiera części e-maila przed „@” (od 3 znaków); nie jest popularnym hasłem; co najmniej 4 różne znaki; oba wpisy identyczne – zwraca powód odrzucenia</td></tr>
+    <tr><td><code>isEmail</code></td><td>RegExp + limit 255 znaków</td></tr>
+    <tr><td><code>textProblem(text, max)</code></td><td>puste lub same spacje → „Write something first.”; ponad limit → „At most N characters (now M).”; licznik znaków od 90% limitu</td></tr>
+    <tr><td><code>isOpenRouterKey</code></td><td>RegExp + limit 80 znaków</td></tr>
+    <tr><td><code>isUuid</code></td><td>id z adresu przed użyciem w zapytaniu (rozdz. 8)</td></tr>
+  </table>
+  <figure><img src="dowody/po/05-rejestracja-hasla-rozne.jpg" style="width:9cm"><figcaption>Rys. 1. Rejestracja: hasła się różnią – formularz nie zostaje wysłany</figcaption></figure>
+  <h3>7.2. Wyrażenia regularne</h3>
+  <p>Każdy wzorzec ma kotwice <code>^…$</code> (sprawdza cały tekst) i <b>limit długości sprawdzany przed dopasowaniem</b>
+  (funkcja <code>matches(pattern, value, maxLength)</code>), co ogranicza koszt dopasowania przy bardzo długich danych.
+  RegExp nie jest traktowany jako ochrona przed XSS czy SQL Injection – służy tylko do sprawdzenia formatu.</p>
+  <table class="small">
+    <tr><th>Wzorzec</th><th>Limit</th><th>Poprawne</th><th>Odrzucane</th></tr>
+    <tr><td>E-mail<br><code>^[A-Za-z0-9._%+-]{1,64}@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}$</code></td><td>255</td><td><code>jan.kowalski@prz.edu.pl</code><br><code>ala+doc@example.com</code></td><td><code>jan@@prz.pl</code>, <code>jan kowalski@prz.pl</code>, <code>jan@prz</code>, <code>jan@-prz.pl</code>, 250×„a”+<code>@x.pl</code> (limit)</td></tr>
+    <tr><td>Klucz OpenRouter<br><code>^sk-or-v1-[0-9a-f]{64}$</code></td><td>80</td><td><code>sk-or-v1-</code>+64 cyfry hex (2 przykłady)</td><td>za krótki, prefiks <code>sk-ant-</code>, wielkie litery, spacja w środku, za długi</td></tr>
+    <tr><td>UUID<br><code>^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$</code> (i)</td><td>36</td><td><code>3f2b8c1e-5a7d-4e9f-9b1c-2d3e4f5a6b7c</code>, to samo wielkimi literami</td><td><code>abc</code>, <code>../settings/openrouter-key</code>, ucięty, <code>id/../../auth/me</code></td></tr>
+  </table>
+  <p>Wszystkie przykłady są testami jednostkowymi (<code>node --test</code>, 7 testów walidacji). Po stronie API klucz
+  ma ten sam wzorzec (<code>pattern</code> i <code>max_length=80</code> w Pydantic), a hasło – te same reguły
+  (<code>model_validator</code>). Zbyt długie dane są odrzucane przed przetworzeniem (422).</p>
+</section>
+
+<!-- 8 -->
+<section class="chapter">
+  <h2>8. DOM, XSS i scenariusz Injection</h2>
+  <h3>8.1. Przegląd miejsc ryzyka</h3>
+  <p>Wyszukano w kodzie frontu <code>innerHTML</code>, <code>outerHTML</code>, <code>insertAdjacentHTML</code>,
+  <code>dangerouslySetInnerHTML</code>, <code>document.write</code>, <code>eval</code> i <code>new Function</code> – <b>0 wystąpień</b>
+  w kodzie aplikacji. React wstawia wartości jako węzły tekstowe (jak <code>textContent</code>). Treść od modelu jest Markdownem
+  renderowanym przez react-markdown <b>bez</b> <code>rehype-raw</code> – surowy HTML staje się tekstem, a domyślny
+  <code>urlTransform</code> usuwa adresy <code>javascript:</code> i <code>data:</code>. KaTeX działa z <code>trust=false</code>, a lista źródeł
+  tworzy link tylko dla <code>http(s)</code>. Prawdziwy problem DOM znaleziono gdzie indziej – w użyciu parametrów adresu.</p>
+
+  <h3>8.2. Przypadek 1 (rzeczywisty): Client-Side Path Traversal</h3>
+  <p>Id kursu z adresu (<code>/courses/:courseId</code>) trafiało bez sprawdzenia do ścieżek zapytań <code>fetch</code>. Link
+  <code>/courses/..%2Fsettings%2Fopenrouter-key</code> powodował, że przeglądarka ofiary wysyłała zapytania (z ciasteczkiem sesji)
+  do <code>/settings/openrouter-key/…</code> zamiast do kursu, a widok kursu kończył się białą stroną.</p>
+<pre><code>// PRZED (App.jsx)
+&lt;Route path="courses/:courseId" element={&lt;CourseLayout /&gt;}&gt;
+
+// PO (App.jsx) – id sprawdzane, zanim użyje go jakiekolwiek zapytanie
+function ValidIds({ children }) {
+  const params = useParams();
+  const valid = Object.values(params).every((value) =&gt; isUuid(value ?? ""));
+  return valid ? children : &lt;EmptyState icon={CircleAlert} title="Not found" … /&gt;;
+}
+&lt;Route path="courses/:courseId" element={&lt;ValidIds&gt;&lt;CourseLayout /&gt;&lt;/ValidIds&gt;}&gt;</code></pre>
+  <figure class="pair">
+    <div><img src="dowody/przed/06-cspt-pusta-strona.jpg"><div class="cap">PRZED: biała strona, zapytania do innego endpointu</div></div>
+    <div><img src="dowody/po/06-cspt-not-found.jpg"><div class="cap">PO: „Not found”, 0 zapytań do API</div></div>
+  </figure>
+  <p class="cap">Rys. 2. Ten sam spreparowany link przed i po poprawce</p>
+
+  <h3>8.3. Przypadek 2 (wzorzec z wymagań): innerHTML → createElement + textContent</h3>
+  <p>Ponieważ Doc nie używa <code>innerHTML</code>, wzorzec pokazano na stronie <code>/security-demo</code> (karta 5). Wersja
+  niebezpieczna jest tylko w raporcie; w aplikacji jest wersja bezpieczna i analiza, co zbudowałby <code>innerHTML</code>
+  (przez <code>DOMParser</code>, który tworzy nieaktywny dokument – nic się nie wykonuje).</p>
+<pre><code>// PRZED – tekst czytany jako HTML; &lt;img src=x onerror=…&gt; uruchamia kod
+container.innerHTML = "&lt;p&gt;" + text + "&lt;/p&gt;";
+
+// PO (frontend/src/utils/domDemo.js) – element i tekst tworzy DOM
+export function renderAsText(container, text) {
+  const paragraph = document.createElement("p");
+  paragraph.textContent = text;
+  container.replaceChildren(paragraph);
+}</code></pre>
+  <figure><img src="dowody/po/10-tekst-vs-html-img.jpg" style="width:12cm"><figcaption>Rys. 3. Ładunek <code>&lt;img src=x onerror=…&gt;</code>: innerHTML utworzyłby <code>&lt;img&gt;</code> z kodem w <code>onerror</code>; textContent pokazuje znaki jako tekst (na stronie 0 elementów <code>img</code>)</figcaption></figure>
+
+  <h3>8.4. Test: dane wyświetlane jako dane</h3>
+  <p>W bazie utworzono tymczasowy kurs z ładunkami w tytule kursu, tytule i opisie tematu, treści lekcji i źródłach
+  (m.in. <code>&lt;img onerror&gt;</code>, <code>&lt;script&gt;</code>, <code>&lt;iframe&gt;</code>, <code>[link](javascript:…)</code>,
+  <code>![obraz](javascript:…)</code>, link <code>data:text/html</code>, <code>\href{javascript:…}</code> w KaTeX). Funkcję <code>alert</code>
+  podmieniono na zapis wywołań. Wynik: <b>0 wywołań, 0 atrybutów <code>on*</code>, 0 <code>iframe</code>, 0 adresów
+  <code>javascript:</code>/<code>data:</code></b>; znaczniki widoczne jako tekst, linki z niebezpiecznym adresem mają pusty <code>href</code>,
+  źródło z <code>javascript:</code> jest zwykłym tekstem, a zwykłe linki <code>https</code> działają.</p>
+  <figure><img src="dowody/po/10-xss-ladunki-dol.jpg" style="width:11.5cm"><figcaption>Rys. 4. Lekcja z ładunkami XSS – wszystkie pokazane jako tekst lub bez aktywnego adresu</figcaption></figure>
+  <p><b>CSP jako druga warstwa.</b> Na wersji produkcyjnej wstrzyknięto do strony – z pominięciem Reacta – skrypt w treści,
+  obraz z <code>onerror</code> i skrypt z obcej domeny: wszystkie trzy zablokował CSP (<code>script-src 'self'</code>), nic się nie
+  wykonało. Ten sam test na serwerze dev bez CSP – dwa pierwsze się wykonały.</p>
+
+  <h3>8.5. Scenariusz Injection</h3>
+  <p>Wstrzyknięcie polega na tym, że dane użytkownika zostają sklejone z kodem (SQL, poleceniem systemowym, HTML) i interpreter
+  traktuje je jak część kodu. Przykład dla logowania:</p>
+<pre><code># ŹLE – e-mail staje się częścią SQL; "' OR '1'='1" zwraca wszystkich użytkowników
+session.execute(text(f"SELECT * FROM users WHERE email = '{email}'"))
+
+# DOBRZE (backend/src/users.py) – zapytanie parametryzowane; wartość idzie osobno
+session.scalar(select(User).where(User.email == normalize_email(email)))</code></pre>
+  <p>W Doc wszystkie zapytania budowane są przez SQLAlchemy, który zawsze przekazuje wartości jako parametry; w kodzie nie ma SQL
+  sklejanego z danych (<code>text()</code> występuje tylko ze stałymi). Aplikacja nie uruchamia poleceń systemowych. Dodatkowo
+  dane są walidowane (typy i długości w Pydantic, UUID w ścieżkach). Szczególną formą wstrzyknięcia w tej aplikacji jest
+  <b>prompt injection</b> – instrukcje ukryte w plikach lub stronach trafiających do modelu. Ochrona (detektor, oznaczanie
+  fragmentów jako danych, obrazy z zewnątrz dopiero po kliknięciu) pochodzi z wcześniejszego projektu i nie jest tu liczona jako nowa zmiana.</p>
+</section>
+
+<!-- 9 -->
+<section class="chapter">
+  <h2>9. Skróty, integralność, hasła i szyfrowanie</h2>
+  <p>Demonstracje są na stronie <code>/security-demo</code> i działają w przeglądarce (Web Crypto API), bez wysyłania danych.
+  Przykładowe teksty nie są prawdziwymi sekretami.</p>
+  <h3>9.1. SHA-256 i integralność</h3>
+  <p>Skrót to „odcisk palca” danych: działa w jedną stronę, nie ma klucza, a zmiana jednej litery daje zupełnie inny wynik.
+  W demo zapamiętuje się skrót tekstu, a po zmianie ostatniego znaku strona pokazuje „Changed: the hash is different”.
+  Druga karta zapisuje notatkę ze skrótem w localStorage; po ręcznej zmianie tekstu w pamięci przeglądarki sprawdzenie zgłasza
+  „The note was changed”, a uszkodzony JSON – „damaged”. Ograniczenie: kto może zmienić notatkę, może też przeliczyć skrót –
+  prawdziwa ochrona wymaga klucza (HMAC) lub serwera.</p>
+  <figure class="pair">
+    <div><img src="dowody/po/09-sha256.jpg"><div class="cap">Zmiana jednego znaku → inny skrót</div></div>
+    <div><img src="dowody/po/09-localstorage-zmieniona.jpg"><div class="cap">Notatka zmieniona w localStorage wykryta</div></div>
+  </figure>
+  <p class="cap">Rys. 5. Demonstracja integralności (SHA-256)</p>
+  <h3>9.2. Hasła</h3>
+  <p>SHA-256 nie nadaje się do haseł: jest bardzo szybki (miliardy prób na sekundę na GPU), a bez soli te same hasła mają ten
+  sam skrót. localStorage też nie – każdy skrypt na stronie (np. po XSS) może go odczytać. Doc przechowuje na serwerze tylko
+  skrót <b>Argon2id</b> (argon2-cffi): funkcja celowo wolna i pamięciożerna, z losową solą. Token sesji jest w ciasteczku
+  HttpOnly (niedostępnym dla JavaScriptu), a w bazie tylko jego SHA-256 – tu szybki skrót wystarcza, bo token jest losowy
+  (256 bitów) i nie da się go zgadnąć.</p>
+  <h3>9.3. Kodowanie a szyfrowanie a skrót</h3>
+  <table>
+    <tr><th></th><th>Base64 (kodowanie)</th><th>SHA-256 (skrót)</th><th>AES-GCM (szyfrowanie)</th></tr>
+    <tr><td>Klucz</td><td>brak</td><td>brak</td><td>tak, 256 bitów</td></tr>
+    <tr><td>Odwracalne</td><td>tak, przez każdego</td><td>nie</td><td>tak, tylko z kluczem</td></tr>
+    <tr><td>Do czego</td><td>zapis bajtów jako tekstu</td><td>wykrycie zmiany, hasła (wolne odmiany)</td><td>poufność i integralność</td></tr>
+    <tr><td>W demo</td><td><code>password123</code> → <code>cGFzc3dvcmQxMjM=</code> → z powrotem</td><td>karta 1 i 2</td><td>karta 4</td></tr>
+  </table>
+  <h3>9.4. Szyfrowanie AES-GCM</h3>
+  <p>Ciąg: tekst jawny → szyfrowanie kluczem → szyfrogram (Base64) → odszyfrowanie tym samym kluczem → tekst jawny. Klucz 256-bitowy
+  powstaje w przeglądarce (<code>generateKey</code>, <code>extractable: false</code> – nawet kod strony nie może go odczytać) i znika po
+  przeładowaniu; każde szyfrowanie ma nowy losowy IV (12 bajtów), więc ten sam tekst daje inny szyfrogram. Kto ma klucz, ten
+  czyta dane – dlatego klucz trzeba chronić (w Doc klucz Fernet do kluczy OpenRouter jest tylko w zmiennej środowiska serwera).
+  GCM sprawdza też integralność: po zmianie jednego bitu szyfrogramu odszyfrowanie jest odrzucane.</p>
+  <figure><img src="dowody/po/09-aes-gcm-zmieniony-bit.jpg" style="width:11.5cm"><figcaption>Rys. 6. AES-GCM: po zmianie jednego bitu szyfrogramu – „Decryption failed”</figcaption></figure>
+</section>
+
+<!-- 10 -->
+<section class="chapter">
+  <h2>10. Przechowywanie danych, biblioteki i konfiguracja</h2>
+  <h3>10.1. Przechowywanie w przeglądarce</h3>
+  <p>Aplikacja nie zapisuje w przeglądarce haseł, tokenów ani kluczy. Sesja to ciasteczko <code>doc_session</code>:
+  <code>HttpOnly</code> (JavaScript, także po XSS, go nie odczyta), <code>SameSite=Lax</code> (nie jest wysyłane przy zapytaniach
+  z obcych stron – ochrona przed CSRF), <code>Secure</code> na produkcji (tylko HTTPS), ważność 30 dni, unieważniane przy wylogowaniu.
+  localStorage używa tylko strona demonstracyjna, a odczytane dane są sprawdzane (skrót, poprawny JSON, typy pól), a nie przyjmowane na wiarę.</p>
+  <h3>10.2. Biblioteki i łańcuch dostaw</h3>
+  <table>
+    <tr><th>Sprawdzenie</th><th>PRZED</th><th>PO</th></tr>
+    <tr><td><code>npm audit</code></td><td>14 (1 krytyczna, 6 wysokich)</td><td>6 (4 niskie, 2 średnie)</td></tr>
+    <tr><td><code>pip-audit</code> (116 pakietów)</td><td>178 w 13 pakietach</td><td>0</td></tr>
+    <tr><td>@tailwindcss/typography</td><td>z GitHuba, bez wersji</td><td>rejestr npm, 0.5.20</td></tr>
+    <tr><td>Instalacja w obrazie frontu</td><td><code>npm install</code></td><td><code>npm ci</code> (dokładnie wg lockfile)</td></tr>
+    <tr><td>Obrazy Docker</td><td>po tagu (<code>node:24</code>, <code>python:3.12</code>)</td><td>wersja + skrót sha256 indeksu multi-arch</td></tr>
+  </table>
+  <p>Pozostałe 6 podatności npm: łańcuch <code>@tailwindcss/typography → postcss-selector-parser</code> (tylko w czasie budowania;
+  poprawka wymaga zmiany wersji głównej wstecz) oraz zależność KaTeX (niskie, brak poprawki). Wszystkie zasoby (fonty, KaTeX, ikony)
+  są w paczce aplikacji – brak CDN, więc Subresource Integrity nie ma zastosowania. Biblioteki pochodzą z oficjalnych rejestrów (npm, PyPI).</p>
+  <h3>10.3. Konfiguracja: CSP, nagłówki, HTTPS, błędy</h3>
+  <p>Nagłówki ustawia middleware ASGI w <code>serve.py</code> na każdej odpowiedzi (strony, pliki, API, 404):</p>
+<pre><code>Content-Security-Policy: default-src 'self'; script-src 'self';
+  style-src 'self' 'unsafe-inline'; img-src 'self' data: https:;
+  font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';
+  frame-ancestors 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+X-Frame-Options: DENY
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+Strict-Transport-Security: max-age=31536000</code></pre>
+  <p>Skrypty tylko z własnych plików (bez inline i <code>eval</code>); <code>'unsafe-inline'</code> tylko dla stylów, bo KaTeX,
+  podświetlanie kodu i mapa ustawiają atrybuty <code>style</code>; <code>img-src https:</code> pozwala wczytać obraz z lekcji po kliknięciu.
+  Na lokalnie uruchomionym obrazie produkcyjnym sprawdzono, że z CSP działają wzory, podświetlanie, mapa, fonty i demo – 0 naruszeń.</p>
+  <figure><img src="dowody/po/12-prod-lekcja-obraz-po-kliknieciu.jpg" style="width:11cm"><figcaption>Rys. 7. Wersja produkcyjna z CSP: wzory KaTeX, kod i obraz zewnętrzny (po kliknięciu)</figcaption></figure>
+  <p><b>HTTPS/TLS.</b> HTTP przesyła dane jawnym tekstem – każdy na trasie (np. w publicznym Wi-Fi) może je odczytać i zmienić,
+  w tym hasło i ciasteczko sesji. HTTPS to HTTP w kanale TLS: szyfruje ruch, chroni jego integralność i potwierdza tożsamość serwera
+  certyfikatem. Render udostępnia aplikację tylko przez HTTPS z automatycznym certyfikatem; ciasteczko ma <code>Secure</code>,
+  a HSTS każe przeglądarce przez rok łączyć się z domeną wyłącznie przez HTTPS. Lokalnie (dev) działa HTTP na <code>127.0.0.1</code>.</p>
+  <p><b>Błędy i sytuacje wyjątkowe.</b> Odpowiedź 422 to jedno zdanie bez danych wejściowych; dokumentacja API jest wyłączona
+  (<code>API_DOCS=on</code> tylko lokalnie); błąd dostawcy modelu trafia do logu, a użytkownik dostaje krótką radę (np. „OpenRouter refused
+  your key. Check it in settings.”); brak połączenia, uszkodzona odpowiedź strumieniowa i blokada logowania dają czytelne komunikaty.</p>
+  <figure class="pair">
+    <div><img src="dowody/po/12-brak-polaczenia.jpg"><div class="cap">Brak połączenia z serwerem</div></div>
+    <div><img src="dowody/po/11-logowanie-429-ui.jpg"><div class="cap">Blokada po 5 błędnych logowaniach (429)</div></div>
+  </figure>
+  <p class="cap">Rys. 8. Komunikaty błędów</p>
+  <h3>10.4. Sekrety</h3>
+  <p>Skan plików i całej historii git (wzorce kluczy OpenRouter, Anthropic, AWS, GitHub, kluczy prywatnych, haseł w adresach baz).
+  W bieżących plikach – tylko lokalne hasło bazy dev „doc” (dlatego porty ograniczono do 127.0.0.1). <code>.env</code> nie jest śledzony.
+  W historii: <span class="warn">prawdziwy klucz OpenRouter</span> dodany w commicie 218b67a i usunięty w bdda207 (27.03.2026) – plik
+  usunięto, ale klucz nadal jest w publicznej historii repozytorium. Jedyna skuteczna reakcja to <b>unieważnienie klucza</b> w OpenRouter.</p>
+</section>
+
+<!-- 11 -->
+<section class="chapter">
+  <h2>11. Tabela podatności i problemów</h2>
+  <table class="small">
+    <tr><th>Nr</th><th>Problem</th><th>Ryzyko</th><th>OWASP</th><th>Działanie</th><th>Status</th></tr>
+    <tr><td>1</td><td>Brak CSP i nagłówków bezpieczeństwa</td><td>Średnie</td><td>A02</td><td>middleware z CSP i 5 nagłówkami</td><td class="ok">usunięty</td></tr>
+    <tr><td>2</td><td>Publiczna dokumentacja API (<code>/api/docs</code>)</td><td>Niskie</td><td>A02</td><td>wyłączona domyślnie</td><td class="ok">usunięty</td></tr>
+    <tr><td>3</td><td>Echo danych (w tym hasła) w odpowiedzi 422</td><td>Średnie</td><td>A10</td><td>własna obsługa błędów walidacji</td><td class="ok">usunięty</td></tr>
+    <tr><td>4</td><td>Brak limitu prób logowania</td><td>Wysokie</td><td>A07</td><td>5 prób / 15 min, 429, logi</td><td class="ok">usunięty</td></tr>
+    <tr><td>5</td><td>Słaba polityka haseł (8 znaków)</td><td>Średnie</td><td>A07</td><td>12–256 znaków i reguły w API i w JS</td><td class="ok">usunięty</td></tr>
+    <tr><td>6</td><td>Client-Side Path Traversal przez id w adresie</td><td>Wysokie</td><td>A01</td><td>walidacja UUID przed zapytaniem</td><td class="ok">usunięty</td></tr>
+    <tr><td>7</td><td>Brak limitów długości (czat, cel kursu)</td><td>Średnie</td><td>A06</td><td>maxLength, reguły JS, licznik</td><td class="ok">usunięty</td></tr>
+    <tr><td>8</td><td>Szczegóły błędów dostawcy widoczne dla użytkownika</td><td>Średnie</td><td>A10</td><td>komunikat dla użytkownika, szczegóły w logu</td><td class="ok">usunięty</td></tr>
+    <tr><td>9</td><td>Zależność z GitHuba bez wersji, <code>npm install</code></td><td>Średnie</td><td>A03</td><td>rejestr npm, <code>npm ci</code></td><td class="ok">usunięty</td></tr>
+    <tr><td>10</td><td>Podatne pakiety npm (14)</td><td>Wysokie</td><td>A03</td><td><code>npm audit fix</code></td><td>częściowo: 6 niskich/średnich, uzasadnione</td></tr>
+    <tr><td>11</td><td>Podatne pakiety Python (178)</td><td>Wysokie</td><td>A03</td><td>aktualizacja 13 pakietów</td><td class="ok">usunięty</td></tr>
+    <tr><td>12</td><td>Obrazy Docker bez przypięcia</td><td>Niskie</td><td>A03</td><td>wersja + skrót sha256</td><td class="ok">usunięty</td></tr>
+    <tr><td>13</td><td>Klucz OpenRouter w historii git</td><td>Wysokie</td><td>A04</td><td>wykryty; unieważnienie przez właściciela</td><td class="warn">otwarty</td></tr>
+    <tr><td>14</td><td>Porty dev (baza z hasłem „doc”) dostępne z sieci</td><td>Średnie</td><td>A02</td><td>porty tylko 127.0.0.1</td><td class="ok">usunięty</td></tr>
+    <tr><td>15</td><td>Błędy HTML (<code>div</code> w <code>pre</code>, sekcja bez nagłówka), <code>&lt;img src=""&gt;</code></td><td>Niskie</td><td>–</td><td>poprawki komponentów</td><td class="ok">usunięty</td></tr>
+    <tr><td>16</td><td>Martwy kod próbny (w tym płatne wywołanie modelu)</td><td>Niskie</td><td>–</td><td>usunięty</td><td class="ok">usunięty</td></tr>
+    <tr><td>17</td><td>Błędy HTML w bibliotece @xyflow/react</td><td>Niskie</td><td>A03</td><td>opisane</td><td>zaakceptowany</td></tr>
+    <tr><td>18</td><td><code>'unsafe-inline'</code> w <code>style-src</code></td><td>Niskie</td><td>A02</td><td>wymagane przez KaTeX/podświetlanie/mapę; skrypty bez inline</td><td>zaakceptowany</td></tr>
+  </table>
+</section>
+
+<!-- 12 -->
+<section class="chapter">
+  <h2>12. Testy bezpieczeństwa</h2>
+  <p>Stan końcowy: <b>pytest 463 zaliczone</b> (backend, z podmienionym modelem), <b>node --test 12/12</b> (walidacja i kryptografia
+  frontu), ESLint, Prettier i ruff bez uwag. Testy obejmują dane poprawne, niepoprawne, graniczne i nietypowe.</p>
+  <table class="small">
+    <tr><th>Nr</th><th>Test</th><th>Dane / przypadek</th><th>Oczekiwany i uzyskany wynik</th></tr>
+    <tr><td>T1</td><td>nagłówki bezpieczeństwa (pytest)</td><td>strona, plik, API, 404</td><td>komplet nagłówków – OK</td></tr>
+    <tr><td>T2</td><td>dokumentacja API (pytest)</td><td>bez i z <code>API_DOCS=on</code></td><td>404 / 200 – OK</td></tr>
+    <tr><td>T3</td><td>brak echa w 422 (pytest)</td><td>złe hasło i e-mail, za długi cel kursu</td><td>jedno zdanie bez wartości – OK</td></tr>
+    <tr><td>T4</td><td>limit logowań (pytest)</td><td>6 błędnych prób; udane logowanie czyści licznik</td><td>6. próba → 429 + Retry-After, hasło nie jest sprawdzane – OK</td></tr>
+    <tr><td>T5</td><td>polityka haseł (pytest + node)</td><td>11 znaków, z e-mailem, „abababababab”, „Password1234”, 257 znaków, różne powtórzenie</td><td>odrzucone z powodem; stare 8-znakowe hasła nadal logują – OK</td></tr>
+    <tr><td>T6</td><td>klucz OpenRouter (pytest)</td><td>pusty, za krótki, inny prefiks, wielkie litery, 63 znaki hex</td><td>422; API nigdy nie zwraca całego klucza – OK</td></tr>
+    <tr><td>T7</td><td>błędy dostawcy (pytest)</td><td>401/402/429 z OpenRouter, brak klucza</td><td>rada dla użytkownika, szczegóły w logu – OK</td></tr>
+    <tr><td>T8</td><td>kontrola dostępu (pytest, 42 testy)</td><td>37 tras bez sesji, cudzy kurs, cudzy plik</td><td>401 / 404 – OK</td></tr>
+    <tr><td>T9</td><td>sesja (pytest)</td><td>rejestracja, złe hasło, wylogowanie</td><td>HttpOnly; brak ciasteczka przy błędzie; token unieważniony – OK</td></tr>
+    <tr><td>T10</td><td>limity długości (pytest + node)</td><td>8000 / 8001 znaków, puste, same spacje</td><td>granica przyjęta, ponad limit i puste odrzucone – OK</td></tr>
+    <tr><td>T11</td><td>RegExp (node)</td><td>po 2 poprawne i 4–5 odrzuconych dla e-maila, klucza, UUID</td><td>OK</td></tr>
+    <tr><td>T12</td><td>kryptografia (node)</td><td>wektor SHA-256 „abc”, Base64 z polskimi znakami, AES-GCM: nowy IV, zmieniony szyfrogram, obcy klucz</td><td>OK</td></tr>
+    <tr><td>T13</td><td>prompt injection (pytest, istniejące)</td><td>20 testów detektora i obrony</td><td>OK</td></tr>
+    <tr><td>T14</td><td>CSPT (przeglądarka)</td><td><code>/courses/..%2Fsettings%2Fopenrouter-key</code></td><td>„Not found”, 0 zapytań – OK</td></tr>
+    <tr><td>T15</td><td>XSS w danych (przeglądarka)</td><td>ładunki w tytułach, lekcji, źródłach</td><td>0 wykonań, wszystko jako tekst – OK</td></tr>
+    <tr><td>T16</td><td>innerHTML vs textContent (przeglądarka)</td><td><code>&lt;img onerror&gt;</code>, <code>&lt;script&gt;</code>, link <code>javascript:</code></td><td>wyświetlone jako tekst – OK</td></tr>
+    <tr><td>T17</td><td>CSP (prod vs dev)</td><td>skrypt inline, <code>onerror</code>, skrypt z obcej domeny</td><td>prod: 0 wykonanych; dev: 2 – OK</td></tr>
+    <tr><td>T18</td><td>integralność (przeglądarka)</td><td>zmiana notatki, uszkodzony JSON, zmiana bitu AES</td><td>„changed”, „damaged”, „Decryption failed” – OK</td></tr>
+    <tr><td>T19</td><td>porty dev (nc)</td><td>adres w sieci lokalnej i 127.0.0.1</td><td>z sieci odrzucone, lokalnie działa – OK</td></tr>
+    <tr><td>T20</td><td>konfiguracja produkcji (curl)</td><td>obraz z <code>Dockerfile.prod</code></td><td>nagłówki, docs 404 – OK</td></tr>
+    <tr><td>T21</td><td>komunikaty (przeglądarka)</td><td>429, brak serwera, uszkodzony strumień (symulacja)</td><td>czytelne komunikaty, brak „Uncaught” – OK</td></tr>
+    <tr><td>T22</td><td>walidatory W3C, konsola</td><td>10 widoków</td><td>0 błędów znaczników w kodzie Doc – OK</td></tr>
+    <tr><td>T23</td><td>sekrety i zależności</td><td>historia git, npm/pip audit</td><td>1 klucz do unieważnienia; pip 0, npm 6 niskich/średnich</td></tr>
+  </table>
+</section>
+
+<!-- 13 -->
+<section class="chapter">
+  <h2>13. Zestawienie PRZED / PO</h2>
+  <table class="small">
+    <tr><th>Problem</th><th>PRZED</th><th>Zmiana</th><th>Test PO</th><th>Rezultat</th></tr>
+    <tr><td>Nagłówki, CSP</td><td>brak nagłówków</td><td>middleware <code>SecurityHeaders</code></td><td>curl na obrazie prod, wstrzyknięcie skryptu</td><td>komplet nagłówków, skrypty zablokowane</td></tr>
+    <tr><td>Dokumentacja API</td><td><code>/api/docs</code> → 200</td><td><code>api_docs_urls()</code></td><td>GET <code>/api/docs</code></td><td>404</td></tr>
+    <tr><td>Echo w 422</td><td><code>"input":"1"</code> (hasło) w odpowiedzi</td><td>handler <code>RequestValidationError</code></td><td>logowanie z błędnymi danymi</td><td>jedno zdanie bez danych</td></tr>
+    <tr><td>Logowanie</td><td>12 × 401, bez blokady</td><td><code>login_limits.py</code></td><td>6 błędnych prób</td><td>429 „Try again in 15 min.”</td></tr>
+    <tr><td>Hasła</td><td>8 znaków, brak reguł</td><td><code>Registration</code> + <code>newPasswordProblem</code></td><td>słabe hasła</td><td>odrzucone z powodem</td></tr>
+    <tr><td>CSPT</td><td>biała strona, zapytania na inny endpoint</td><td><code>ValidIds</code> + <code>isUuid</code></td><td>spreparowany link</td><td>„Not found”, 0 zapytań</td></tr>
+    <tr><td>Długość pól</td><td>czat i cel kursu bez limitu</td><td>maxLength + <code>textProblem</code></td><td>tekst ponad limit</td><td>odrzucony, licznik znaków</td></tr>
+    <tr><td>Błędy dostawcy</td><td>treść błędu OpenRouter w UI</td><td><code>user_message</code>, <code>_public()</code></td><td>błąd 401/402/429 dostawcy</td><td>krótka rada, szczegóły w logu</td></tr>
+    <tr><td>Zależności</td><td>npm 14, pip 178</td><td>aktualizacje, <code>npm ci</code>, skróty obrazów</td><td><code>npm audit</code>, <code>pip-audit</code></td><td>npm 6, pip 0</td></tr>
+    <tr><td>innerHTML</td><td>tekst czytany jako HTML</td><td><code>createElement</code> + <code>textContent</code></td><td>znaki HTML</td><td>dane jako tekst</td></tr>
+    <tr><td>Integralność</td><td>brak kontroli</td><td>SHA-256, AES-GCM</td><td>zmiana danych / bitu</td><td>inny skrót, odszyfrowanie odrzucone</td></tr>
+    <tr><td>Porty dev</td><td>baza dostępna z sieci</td><td>bind 127.0.0.1</td><td><code>nc</code> z adresu w sieci</td><td>połączenie odrzucone</td></tr>
+  </table>
+  <p style="page-break-before: always">Fragmenty kodu kluczowych zmian:</p>
+<pre><code># backend/src/main.py – limit logowań (fragment)
+wait = login_limits.retry_after(email)
+if wait is not None:
+    logger.warning("Login refused for %s: too many failed attempts", masked)
+    raise HTTPException(status_code=429, headers={"Retry-After": str(wait)},
+        detail=f"Too many failed logins. Try again in {math.ceil(wait / 60)} min.")
+user_id = authenticate(credentials.email, credentials.password)
+if user_id is None:
+    login_limits.record_failure(email)
+    logger.warning("Failed login for %s", masked)  # np. a***@x.pl
+    raise HTTPException(status_code=401, detail="Wrong email or password")
+
+# backend/src/main.py – odpowiedź 422 bez danych wejściowych
+@app.exception_handler(RequestValidationError)
+async def refused_input(_request, exc: RequestValidationError) -&gt; JSONResponse:
+    detail = validation_message(exc.errors())  # bez wartości pól
+    return JSONResponse(status_code=422, content={"detail": detail})
+
+# docker-compose.yml – porty tylko dla tego komputera
+ports:
+  - "127.0.0.1:5432:5432"      # PRZED: "5432:5432" (wszystkie interfejsy)</code></pre>
+</section>
+
+<!-- 14 -->
+<section class="chapter">
+  <h2>14. Wnioski i ograniczenia</h2>
+  <p>Najważniejsze ryzyka przed audytem to brak limitu logowań, Client-Side Path Traversal, podatne zależności, wyciek klucza
+  w historii repozytorium oraz brak CSP. Okazało się, że zabezpieczenia „klasyczne” dla XSS (React, Markdown bez HTML) działały
+  dobrze, a problemy leżały w konfiguracji, uwierzytelnianiu, łańcuchu dostaw i w mniej oczywistych miejscach, jak parametry adresu
+  czy porty środowiska deweloperskiego. Zabezpieczenia działają warstwowo: walidacja w przeglądarce dla wygody, ta sama walidacja w API
+  jako właściwa ochrona, a CSP jako druga linia na wypadek błędu w renderowaniu.</p>
+  <p><b>Ograniczenia zastosowanych rozwiązań:</b></p>
+  <ul>
+    <li>Limit logowań jest w pamięci jednego procesu – znika po restarcie i nie działa wspólnie dla kilku instancji (wtedy potrzebny
+    np. Redis). Limit liczony na e-mail pozwala zablokować komuś logowanie na 15 minut; nie chroni też przed zgadywaniem jednego hasła
+    dla wielu kont (potrzebny dodatkowy limit na adres IP).</li>
+    <li>Nowa polityka haseł obejmuje nowe konta; istniejące hasła 8-znakowe nadal działają. Lista popularnych haseł jest krótka
+    (pełne sprawdzenie, np. z bazą wycieków, wymagałoby zewnętrznej usługi).</li>
+    <li>CSP dopuszcza <code>'unsafe-inline'</code> dla stylów i obrazy z dowolnego adresu <code>https:</code> (po kliknięciu).</li>
+    <li>Notatka w localStorage jest chroniona tylko skrótem bez klucza – demonstracja wykrywa przypadkową zmianę, nie celowe podrobienie.</li>
+    <li>Klucza z historii git nie da się wycofać zmianą w repozytorium – musi zostać unieważniony u dostawcy.</li>
+    <li>6 podatności npm pozostaje (niskie/średnie, głównie narzędzia budowania); 2 błędy HTML pochodzą z biblioteki mapy.</li>
+    <li>Testy wykonano lokalnie; produkcyjny HTTPS opisano na podstawie konfiguracji hostingu, bez skanowania wdrożenia.</li>
+  </ul>
+</section>
+
+<!-- A -->
+<section class="chapter">
+  <h2>A. Lista kontrolna i dowody</h2>
+  <table class="small">
+    <tr><th>Punkt listy (pkt 11 wymagań)</th><th>Gdzie</th></tr>
+    <tr><td>Aplikacja – opis, technologie, uruchomienie</td><td>rozdz. 2, README</td></tr>
+    <tr><td>Dane – inwentaryzacja i klasyfikacja</td><td>rozdz. 3</td></tr>
+    <tr><td>Ryzyko – min. 5 zagrożeń z oceną</td><td>rozdz. 4 (8 zagrożeń)</td></tr>
+    <tr><td>OWASP – min. 5 kategorii</td><td>rozdz. 5 (9 kategorii)</td></tr>
+    <tr><td>Kod – HTML, CSS, konsola, sekrety</td><td>rozdz. 6, 10.4</td></tr>
+    <tr><td>Walidacja – HTML5 + min. 3 reguły JS</td><td>rozdz. 7.1 (5 reguł)</td></tr>
+    <tr><td>RegExp – min. 3 wzorce z przykładami</td><td>rozdz. 7.2</td></tr>
+    <tr><td>DOM/XSS – analiza i przykład PRZED/PO</td><td>rozdz. 8</td></tr>
+    <tr><td>Integralność – funkcja skrótu i wykrycie zmiany</td><td>rozdz. 9.1</td></tr>
+    <tr><td>Hasła – dlaczego nie SHA-256 i localStorage</td><td>rozdz. 9.2</td></tr>
+    <tr><td>Szyfrowanie – demonstracja</td><td>rozdz. 9.4</td></tr>
+    <tr><td>Biblioteki – wersje i źródła</td><td>rozdz. 2, 10.2</td></tr>
+    <tr><td>Konfiguracja – CSP, HTTPS/TLS, błędy</td><td>rozdz. 10.3</td></tr>
+    <tr><td>Testy – min. 10</td><td>rozdz. 12 (23)</td></tr>
+    <tr><td>Poprawki – min. 5 rzeczywistych zmian</td><td>rozdz. 11, 13 (12)</td></tr>
+  </table>
+  <p>Pełne dowody (wyniki poleceń, odpowiedzi walidatorów, migawki HTML, zrzuty ekranu) są w katalogu
+  <code>dowody/przed</code> i <code>dowody/po</code>, nazwane numerem kroku, np. <code>04-limit-logowan.txt</code>,
+  <code>11-walidacja-html.txt</code>, <code>12-pytest.txt</code>, <code>12-testy-bezpieczenstwa.txt</code>, <code>12-przed-po.txt</code>.</p>
+
+  <h2 style="margin-top:18pt">Bibliografia</h2>
+  <ol class="bib">
+    <li>OWASP Foundation, <i>OWASP Top 10:2025</i>, https://owasp.org/Top10/2025/</li>
+    <li>OWASP Foundation, <i>Cross Site Scripting Prevention Cheat Sheet</i>, https://cheatsheetseries.owasp.org/</li>
+    <li>OWASP Foundation, <i>Password Storage Cheat Sheet</i>, https://cheatsheetseries.owasp.org/</li>
+    <li>NIST, <i>SP 800-63B: Digital Identity Guidelines – Authentication</i>, https://pages.nist.gov/800-63-4/</li>
+    <li>MDN Web Docs, <i>Content Security Policy (CSP)</i>, https://developer.mozilla.org/docs/Web/HTTP/CSP</li>
+    <li>MDN Web Docs, <i>Web Crypto API: SubtleCrypto</i>, https://developer.mozilla.org/docs/Web/API/SubtleCrypto</li>
+    <li>MDN Web Docs, <i>Element.innerHTML – security considerations</i>, https://developer.mozilla.org/docs/Web/API/Element/innerHTML</li>
+    <li>W3C, <i>Nu Html Checker</i> oraz <i>CSS Validation Service</i>, https://validator.w3.org/nu/, https://jigsaw.w3.org/css-validator/</li>
+    <li>Dokumentacja FastAPI, SQLAlchemy, react-markdown, argon2-cffi i cryptography (Fernet).</li>
+    <li>Wymagania projektowe „Bezpieczeństwo i ochrona danych”, PRz, 2026/2027.</li>
+  </ol>
+</section>
+
+</body>
+</html>

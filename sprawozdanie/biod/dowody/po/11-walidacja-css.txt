@@ -1,0 +1,25 @@
+Krok 11 – walidacja CSS (W3C CSS Validator, jigsaw.w3.org, profil css3svg, 2026-12-04)
+Pliki: 11-css/index.css (własny arkusz źródłowy, 115 linii) i 11-css/index-DJWcBHcO.css (zbudowany przez Vite 8 /
+Tailwind 4 / Lightning CSS). Pełne odpowiedzi walidatora: 11-css/*.json.
+
+1) src/index.css – 11 błędów, 3 ostrzeżenia
+   9× @utility, 1× @plugin, 1× @theme  → dyrektywy Tailwind 4. Kompilator Tailwind zamienia je przy budowaniu
+      na zwykły CSS; nie trafiają do przeglądarki (w zbudowanym pliku ich nie ma). Nie są błędami.
+   ostrzeżenia: zmienne CSS nie są sprawdzane statycznie; @import nie jest sprawdzany w trybie wklejania.
+
+2) zbudowany CSS – 23 „błędy”, 66 ostrzeżeń; żaden nie jest błędem składni:
+   19× @property            – CSS Properties and Values API (Baseline 2024: Chrome, Edge, Firefox, Safari).
+                               Tailwind 4 rejestruje tak swoje zmienne --tw-*.
+   1× @container, 1× container-type – Container Queries (Baseline 2023; z @tailwindcss/typography / Tailwind).
+   1× margin-trim           – właściwość z CSS Box Model 4 (na razie Safari); w innych przeglądarkach ignorowana.
+   1× „--tw-gradient-from is not a transition-property value” – specyfikacja pozwala podać dowolny
+                               identyfikator (custom property) w transition-property; to luka walidatora.
+   ostrzeżenia: prefiksy -webkit-/-moz-/-ms- (reset Tailwind dla starszych przeglądarek), nazwy fontów bez
+   cudzysłowów (Lightning CSS usuwa je przy minifikacji; nazwa wielowyrazowa bez cudzysłowu jest poprawna),
+   zmienne CSS nie są sprawdzane.
+
+3) Dodatkowa kontrola składni: `npx vite build` (Lightning CSS parsuje i minifikuje cały CSS) kończy się bez
+   błędów ani ostrzeżeń o CSS.
+
+Wniosek: brak błędów składniowych wpływających na działanie aplikacji. Zgłoszenia walidatora W3C dotyczą
+nowszych funkcji CSS i dyrektyw Tailwind, których walidator jeszcze nie obsługuje.

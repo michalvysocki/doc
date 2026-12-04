@@ -1,0 +1,18 @@
+Krok 10 – karta „5. Text vs HTML (XSS)” na /security-demo, test PO (2026-12-04, lokalnie, konto tymczasowe)
+
+Test 1 (10-tekst-vs-html-img.jpg): ładunek  <img src=x onerror="alert('XSS')">
+  „How innerHTML would read it”: <img> with onerror: this code could run
+  „Shown with createElement + textContent”: te same znaki jako tekst.
+  Sprawdzenie DOM (javascript_tool):
+    innerHTML kontenera wyniku = <p>&lt;img src=x onerror="alert('XSS')"&gt;</p>
+    elementy <img> na stronie: 0, elementy z atrybutem onerror: 0, okno alert: nie pojawiło się.
+
+Test 2 (10-tekst-vs-html-script-link.jpg):
+  ładunek  <script>alert(1)</script><b>bold</b><a href="javascript:alert(2)">link</a>
+  analiza: <script> (innerHTML nie uruchamia wstawionych <script> – dlatego ataki używają onerror),
+           <b>, <a> with href: this code could run (adres javascript:)
+  wynik textContent: cały ładunek jako tekst.
+  Sprawdzenie DOM: <b> na stronie: 0, a[href^="javascript:"]: 0, <img>: 0;
+    jedyny <script> inline to preambuła Vite (/@react-refresh, tylko tryb dev), nie ładunek.
+
+Wniosek: dane wpisane przez użytkownika są wyświetlane jako dane (tekst), nie jako HTML/kod.

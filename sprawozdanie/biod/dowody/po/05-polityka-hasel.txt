@@ -1,0 +1,10 @@
+== register ala@example.invalid / elevenchars
+{"detail":"Password must have at least 12 characters."}  HTTP 422
+== register ala@example.invalid / ala-ma-kota-123
+{"detail":"Password must not contain your email."}  HTTP 422
+== register ala@example.invalid / abababababab
+{"detail":"Password is too easy to guess."}  HTTP 422
+== register ala@example.invalid / Password1234
+{"detail":"Password is too easy to guess."}  HTTP 422
+== liczba kont w bazie (przed testem: 1):
+1

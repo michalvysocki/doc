@@ -1,0 +1,4 @@
+Aplikacja produkcyjna (serve.py), API_DOCS nieustawione/off:
+  GET /api/docs -> 404 application/json
+  GET /api/redoc -> 404 application/json
+  GET /api/openapi.json -> 404 application/json
