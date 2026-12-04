@@ -1,3 +1,4 @@
+import { useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
@@ -59,12 +60,55 @@ for (const [name, language] of Object.entries(LANGUAGES)) {
   SyntaxHighlighter.registerLanguage(name, language);
 }
 
+// Images from other sites load only after a click. A model tricked by prompt
+// injection could put the learner's data in an image URL; loading it on its
+// own would send that data to someone else's server without the learner
+// doing anything.
+function isSameOrigin(src) {
+  try {
+    return new URL(src, window.location.href).origin === window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
+function SafeImage(props) {
+  const { src, alt, node: _node, ...rest } = props;
+  const [shown, setShown] = useState(false);
+  if (!src || shown || isSameOrigin(src)) {
+    return <img src={src} alt={alt} referrerPolicy="no-referrer" {...rest} />;
+  }
+  let host = src;
+  try {
+    host = new URL(src, window.location.href).host;
+  } catch {
+    // Not a valid URL: show it as it is.
+  }
+  return (
+    <button
+      type="button"
+      className="type-caption text-accent hover:underline"
+      onClick={() => setShown(true)}
+    >
+      Image from {host}
+      {alt ? ` (${alt})` : ""}, click to load
+    </button>
+  );
+}
+
+function SafeLink(props) {
+  const { node: _node, ...rest } = props;
+  return <a {...rest} rel="noopener noreferrer" />;
+}
+
 function MarkdownContent({ children }) {
   return (
     <Markdown
       remarkPlugins={[remarkGfm, remarkMath]}
       rehypePlugins={[rehypeKatex]}
       components={{
+        img: SafeImage,
+        a: SafeLink,
         code(props) {
           const { children, className, node: _node, ...rest } = props;
           const match = /language-(\w+)/.exec(className || "");
