@@ -97,6 +97,10 @@ def test_too_long_prompt_is_rejected_before_streaming():
     response = client.post("/courses", data={"initial_prompt": "x" * 5000})
 
     assert response.status_code == 422
+    assert "x" * 5000 not in response.text
+    assert response.json()["detail"] == (
+        "Initial prompt must have at most 4000 characters."
+    )
 
 
 def test_too_many_files_are_rejected_before_streaming():

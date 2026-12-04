@@ -1,13 +1,26 @@
 import { useState } from "react";
 import { KeyRound } from "lucide-react";
 import useOpenRouterKey from "../hooks/useOpenRouterKey";
+import {
+  MAX_OPENROUTER_KEY,
+  OPENROUTER_KEY,
+  isOpenRouterKey,
+} from "../utils/validation";
 
 function OpenRouterKeyPanel({ isOpen, onToggle }) {
   const apiKey = useOpenRouterKey();
   const [draft, setDraft] = useState("");
+  const [formError, setFormError] = useState(null);
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (!isOpenRouterKey(draft)) {
+      setFormError(
+        "This is not an OpenRouter key (sk-or-v1- and 64 characters 0-9, a-f).",
+      );
+      return;
+    }
+    setFormError(null);
     if (await apiKey.save(draft.trim())) setDraft("");
   }
 
@@ -55,8 +68,9 @@ function OpenRouterKeyPanel({ isOpen, onToggle }) {
               required
               autoComplete="off"
               spellCheck={false}
-              pattern="sk-or-\S{10,200}"
-              title="An OpenRouter key starts with sk-or-"
+              maxLength={MAX_OPENROUTER_KEY}
+              pattern={OPENROUTER_KEY.source.slice(1, -1)}
+              title="An OpenRouter key: sk-or-v1- and 64 characters 0-9, a-f"
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               placeholder={apiKey.hint ? "Replace key…" : "sk-or-…"}
@@ -80,8 +94,10 @@ function OpenRouterKeyPanel({ isOpen, onToggle }) {
               Remove key {apiKey.hint}
             </button>
           )}
-          {apiKey.error && (
-            <p className="type-caption text-warn mt-1">{apiKey.error}</p>
+          {(formError ?? apiKey.error) && (
+            <p className="type-caption text-warn mt-1">
+              {formError ?? apiKey.error}
+            </p>
           )}
         </div>
       </div>

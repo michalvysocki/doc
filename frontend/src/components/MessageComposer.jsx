@@ -1,12 +1,16 @@
 import AttachmentList from "./AttachmentList";
 import FileInput from "./FileInput";
 import SendButton from "./SendButton";
+import CharCount from "./CharCount";
 import { ACCEPTED_TYPES } from "../utils/uploadLimits";
+import { LIMITS, textProblem } from "../utils/validation";
 
 function MessageComposer({ chat, fileUpload, placeholder }) {
   const hasAttachments = fileUpload.documents.length > 0;
   const canSend =
-    chat.userInput.trim() !== "" && !chat.isLoading && !fileUpload.isUploading;
+    textProblem(chat.userInput, LIMITS.chat) === null &&
+    !chat.isLoading &&
+    !fileUpload.isUploading;
 
   function handleKeyDown(event) {
     if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
@@ -27,12 +31,14 @@ function MessageComposer({ chat, fileUpload, placeholder }) {
         value={chat.userInput}
         onChange={(e) => chat.setUserInput(e.target.value)}
         onKeyDown={handleKeyDown}
+        maxLength={LIMITS.chat}
         placeholder={placeholder}
         className="w-full px-4 py-3 outline-none text-ink bg-transparent"
       />
 
       <div className="flex items-center justify-between px-3 pb-2">
         <div className="flex items-center gap-2">
+          <CharCount text={chat.userInput} max={LIMITS.chat} />
           <FileInput
             inputRef={fileUpload.fileInput}
             onChange={fileUpload.handleUpload}

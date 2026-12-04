@@ -5,8 +5,9 @@ services:
       - POSTGRES_USER=doc
       - POSTGRES_PASSWORD=doc
       - POSTGRES_DB=doc
+    # Only this computer can connect: the dev password "doc" is public in the repo.
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -17,11 +18,12 @@ services:
   backend:
     build: ./backend
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     env_file:
       - ./backend/.env
     environment:
       - WATCHFILES_FORCE_POLLING=true
+      - API_DOCS=on
       - DATABASE_URL=postgresql+psycopg://doc:doc@db:5432/doc
     volumes:
       - ./backend:/app
@@ -32,7 +34,7 @@ services:
   frontend:
     build: ./frontend
     ports:
-      - "5173:5173"
+      - "127.0.0.1:5173:5173"
     volumes:
       - ./frontend:/app
       - /app/node_modules

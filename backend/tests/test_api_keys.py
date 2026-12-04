@@ -6,7 +6,8 @@ from fastapi.testclient import TestClient
 from src import api_keys, main
 
 client = TestClient(main.app)
-FAKE_KEY = "sk-or-v1-0123456789abcdef"
+# Fake, in the real format: "sk-or-v1-" and 64 hex digits.
+FAKE_KEY = "sk-or-v1-" + "0123456789abcdef" * 4
 
 
 def test_key_hint_shows_only_the_end():
@@ -52,7 +53,16 @@ def test_get_key_never_returns_the_whole_key(monkeypatch):
     assert FAKE_KEY not in response.text
 
 
-@pytest.mark.parametrize("key", ["sk-proj-0123456789abcdef", "sk-or-short", ""])
+@pytest.mark.parametrize(
+    "key",
+    [
+        "sk-proj-0123456789abcdef",
+        "sk-or-short",
+        "",
+        "sk-or-v1-" + "a" * 63,
+        "sk-or-v1-" + "A" * 64,
+    ],
+)
 def test_put_rejects_what_is_not_an_openrouter_key(monkeypatch, key):
     monkeypatch.setattr(main, "set_openrouter_key", pytest.fail)
 

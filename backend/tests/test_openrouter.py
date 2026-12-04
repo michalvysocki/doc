@@ -848,3 +848,27 @@ def test_transcription_prompt_has_the_data_rule_only_with_defense_on(monkeypatch
     monkeypatch.setenv("PROMPT_INJECTION_DEFENSE", "off")
     openrouter.transcribe_image(b"abc", "image/jpeg")
     assert sent["messages"][0]["content"] == openrouter.IMAGE_TRANSCRIPTION_PROMPT
+
+
+@pytest.mark.parametrize(
+    ("status", "advice"),
+    [
+        (401, "OpenRouter refused your key. Check it in settings."),
+        (402, "Your OpenRouter account has no credits left."),
+        (429, "OpenRouter is busy right now. Try again in a moment."),
+        (500, openrouter.DEFAULT_USER_MESSAGE),
+    ],
+)
+def test_error_status_gives_advice_and_keeps_details_for_the_log(status, advice):
+    error = openrouter._status_error(status, "Upstream said something internal")
+
+    assert error.user_message == advice
+    assert (
+        str(error) == f"OpenRouter returned {status}: Upstream said something internal"
+    )
+
+
+def test_missing_key_message_is_shown_as_it_is():
+    error = openrouter.MissingApiKeyError()
+
+    assert error.user_message == str(error) == openrouter.MISSING_KEY_MESSAGE

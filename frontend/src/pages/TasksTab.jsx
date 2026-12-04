@@ -51,7 +51,7 @@ function TasksTab() {
   ).length;
 
   return (
-    <section>
+    <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="type-body text-muted">
           {solvedCount} / {tasks.length} solved
@@ -77,7 +77,7 @@ function TasksTab() {
           />
         ))}
       </ol>
-    </section>
+    </div>
   );
 }
 

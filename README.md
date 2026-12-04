@@ -61,7 +61,9 @@ An AI teaching assistant. You describe what you want to learn, optionally with y
 
 - Frontend: http://localhost:5173
 - Backend API: http://localhost:8000
-- API docs (Swagger): http://localhost:8000/docs
+- API docs (Swagger): http://localhost:8000/docs (only locally, `API_DOCS=on`)
+
+The ports are bound to `127.0.0.1`, so only this computer can reach them (the development database password is in the repository).
 
 ### Configuration (`backend/.env`)
 
@@ -77,12 +79,24 @@ An AI teaching assistant. You describe what you want to learn, optionally with y
 | `WEB_SEARCH` | `off` turns web search off |
 | `REVIEW` | `off` turns the reviews off (each review is an extra model call) |
 | `CONTEXT_BUDGET_TOKENS` | Token budget of a chat request (default 60000) |
+| `OPENROUTER_KEYS_SECRET` | Fernet key that encrypts the users' OpenRouter keys in the database |
+| `API_DOCS` | `on` turns on `/docs` and `/openapi.json` (off by default; on in `docker-compose.yml` for development) |
+| `COOKIE_SECURE` | `true` sends the session cookie only over HTTPS (set it when deployed) |
 
 ### Tests
 
+Backend (model calls are faked, real requests to OpenRouter are blocked):
+
 ```bash
-cd backend
-uv run pytest
+docker-compose exec -T backend uv run pytest -q
+```
+
+Frontend unit tests (validation, RegExp, hashing and encryption demo) and lint:
+
+```bash
+cd frontend
+node --test src/utils/*.test.js
+npx eslint src
 ```
 
 ### New npm packages
@@ -92,6 +106,29 @@ The frontend container has its own `node_modules`, so after adding a package ins
 ```bash
 docker-compose exec frontend npm install
 ```
+
+## Security
+
+A security audit of Doc was done for the course "Bezpieczeństwo i ochrona danych"; the report and evidence are in `sprawozdanie/biod`. Main protections:
+
+- **Accounts**: passwords hashed with Argon2id; new passwords need 12 to 256 characters, must not contain the email, must not be a common password and need at least 4 different characters. After 5 failed logins for an email within 15 minutes, login is refused with `429` and `Retry-After`.
+- **Sessions**: a random token in the `doc_session` cookie (`HttpOnly`, `SameSite=Lax`, `Secure` with `COOKIE_SECURE=true`); the database keeps only its SHA-256. Nothing secret is stored in `localStorage`.
+- **Access control**: every endpoint needs a session and checks that the course belongs to the user (others' data looks missing, `404`). Ids from the address are checked as UUIDs before any request.
+- **Input**: the same rules in the browser (HTML5 attributes, `frontend/src/utils/validation.js`) and in the API (Pydantic): length limits, email, OpenRouter key and UUID patterns. Refused input gets one sentence back, without the submitted values.
+- **XSS**: React inserts data as text and lessons are Markdown without raw HTML; `javascript:` and `data:` links are removed and images from other sites load only after a click.
+- **Headers** (production, `serve.py`): Content Security Policy (`script-src 'self'`, `frame-ancestors 'none'`, …), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` and HSTS.
+- **Errors**: details from the model provider go to the log; the user gets short advice.
+- **Secrets**: users' OpenRouter keys are encrypted with Fernet and never returned whole. Keep `backend/.env` out of git.
+- **Dependencies**: installed from lockfiles (`npm ci`, `uv`), Docker images pinned by digest; check with `npm audit` and `pip-audit`.
+
+The page `/security-demo` shows SHA-256 integrity checks, why Base64 is not encryption, AES-GCM encryption (Web Crypto API) and the difference between `innerHTML` and `textContent`. It runs only in the browser.
+
+## Libraries and sources
+
+- Backend: FastAPI, Starlette, Pydantic, SQLAlchemy, Alembic, psycopg, pgvector, argon2-cffi, cryptography (Fernet), LlamaIndex, MarkItDown
+- Frontend: React, React Router, Vite, Tailwind CSS, react-markdown, remark-gfm, remark-math, rehype-katex (KaTeX), react-syntax-highlighter, @xyflow/react, lucide-react
+- Exact versions are in `backend/pyproject.toml`, `backend/uv.lock`, `frontend/package.json` and `frontend/package-lock.json`.
+- Security references: [OWASP Top 10:2025](https://owasp.org/Top10/2025/), [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/), [NIST SP 800-63B](https://pages.nist.gov/800-63-4/), [MDN: Content Security Policy](https://developer.mozilla.org/docs/Web/HTTP/CSP), [MDN: SubtleCrypto](https://developer.mozilla.org/docs/Web/API/SubtleCrypto)
 
 ## License
 

@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 current_dir = Path(__file__).resolve().parent
@@ -12,9 +12,3 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(bind=engine)
-
-
-if __name__ == "__main__":
-    with engine.connect() as connection:
-        version = connection.execute(text("SELECT version()")).scalar()
-        print(version)

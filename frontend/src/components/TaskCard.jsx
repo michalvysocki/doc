@@ -2,6 +2,8 @@ import { useState } from "react";
 import { CircleCheck } from "lucide-react";
 import MarkdownContent from "./MarkdownContent";
 import AttemptView from "./AttemptView";
+import CharCount from "./CharCount";
+import { LIMITS, textProblem } from "../utils/validation";
 
 function TaskCard({
   task,
@@ -22,7 +24,8 @@ function TaskCard({
   const isSolved = task.attempts.some(
     (attempt) => attempt.verdict === "correct",
   );
-  const canSubmit = answer.trim() !== "" && !isSubmitting;
+  const canSubmit =
+    textProblem(answer, LIMITS.answer) === null && !isSubmitting;
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -101,6 +104,7 @@ function TaskCard({
           onChange={(e) => setAnswer(e.target.value)}
           placeholder={latest ? "Try again..." : "Write your answer..."}
           rows={5}
+          maxLength={LIMITS.answer}
           disabled={isSubmitting}
           className="w-full rounded-md bg-paper px-3 py-2 type-body text-ink outline-2 outline-transparent focus:outline-accent/40"
         />
@@ -108,6 +112,11 @@ function TaskCard({
           <span className="type-caption text-faint">
             {isSubmitting && "Grading your answer..."}
           </span>
+          <CharCount
+            text={answer}
+            max={LIMITS.answer}
+            className="ml-auto mr-3"
+          />
           <button type="submit" disabled={!canSubmit} className="btn-primary">
             Submit
           </button>

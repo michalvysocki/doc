@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import AttachmentCard from "./AttachmentCard";
 import FileInput from "./FileInput";
+import CharCount from "./CharCount";
 import getFileLabel from "../utils/fileLabel";
 import {
   ACCEPTED_TYPES,
@@ -8,13 +9,15 @@ import {
   MAX_COURSE_FILES,
   MAX_UPLOAD_BYTES,
 } from "../utils/uploadLimits";
+import { LIMITS, textProblem } from "../utils/validation";
 
 function CoursePrompt({ onSubmit, isLoading, status, error }) {
   const [prompt, setPrompt] = useState("");
   const [files, setFiles] = useState([]);
   const [fileError, setFileError] = useState(null);
   const fileInput = useRef(null);
-  const canSubmit = prompt.trim() !== "" && !isLoading;
+  const canSubmit =
+    textProblem(prompt, LIMITS.coursePrompt) === null && !isLoading;
 
   function handlePick() {
     const picked = [...fileInput.current.files];
@@ -66,6 +69,7 @@ function CoursePrompt({ onSubmit, isLoading, status, error }) {
         onChange={(e) => setPrompt(e.target.value)}
         placeholder="What do you want to learn?"
         rows={4}
+        maxLength={LIMITS.coursePrompt}
         disabled={isLoading}
         className="w-full px-4 py-3 outline-none text-ink bg-transparent resize-none"
       />
@@ -92,6 +96,7 @@ function CoursePrompt({ onSubmit, isLoading, status, error }) {
               accept={ACCEPTED_TYPES}
             />
           )}
+          <CharCount text={prompt} max={LIMITS.coursePrompt} />
           <span className="type-caption text-faint">
             {isLoading && (status ?? "Creating the course…")}
           </span>

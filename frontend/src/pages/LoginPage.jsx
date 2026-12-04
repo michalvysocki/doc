@@ -1,4 +1,11 @@
 import { useState } from "react";
+import {
+  MAX_EMAIL,
+  MAX_PASSWORD,
+  MIN_NEW_PASSWORD,
+  isEmail,
+  newPasswordProblem,
+} from "../utils/validation";
 
 const MODES = {
   login: {
@@ -20,17 +27,32 @@ function LoginPage({ auth }) {
   const [mode, setMode] = useState("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [repeated, setRepeated] = useState("");
+  // A rule broken before sending (only for a new account).
+  const [formError, setFormError] = useState(null);
   const texts = MODES[mode];
+  const isRegister = mode === "register";
 
   function handleSubmit(event) {
     event.preventDefault();
+    if (isRegister) {
+      const problem = !isEmail(email)
+        ? "This does not look like an email address."
+        : newPasswordProblem(email, password, repeated);
+      setFormError(problem);
+      if (problem) return;
+    }
     auth.submit(mode, email, password);
   }
 
   function switchMode() {
-    setMode(mode === "login" ? "register" : "login");
+    setMode(isRegister ? "login" : "register");
+    setRepeated("");
+    setFormError(null);
     auth.clearError();
   }
+
+  const error = formError ?? auth.error;
 
   return (
     <main className="min-h-screen flex items-center justify-center px-4">
@@ -45,6 +67,7 @@ function LoginPage({ auth }) {
             type="email"
             required
             autoComplete="email"
+            maxLength={MAX_EMAIL}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             className={INPUT}
@@ -55,16 +78,29 @@ function LoginPage({ auth }) {
           <input
             type="password"
             required
-            minLength={8}
-            autoComplete={
-              mode === "login" ? "current-password" : "new-password"
-            }
+            minLength={isRegister ? MIN_NEW_PASSWORD : 8}
+            maxLength={MAX_PASSWORD}
+            autoComplete={isRegister ? "new-password" : "current-password"}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             className={INPUT}
           />
         </label>
-        {auth.error && <p className="type-caption text-warn">{auth.error}</p>}
+        {isRegister && (
+          <label className="flex flex-col gap-1 type-label text-ink">
+            Repeat password
+            <input
+              type="password"
+              required
+              maxLength={MAX_PASSWORD}
+              autoComplete="new-password"
+              value={repeated}
+              onChange={(event) => setRepeated(event.target.value)}
+              className={INPUT}
+            />
+          </label>
+        )}
+        {error && <p className="type-caption text-warn">{error}</p>}
         <button
           type="submit"
           disabled={auth.isSubmitting}

@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 
 class TopicNode(BaseModel):
@@ -89,6 +89,39 @@ class Credentials(BaseModel):
     password: Annotated[str, StringConstraints(min_length=8, max_length=256)]
 
 
+# Passwords people pick first (checked case-insensitively). Short on purpose:
+# the 12-character minimum already refuses most of the well-known lists.
+COMMON_PASSWORDS = {
+    "123456789012",
+    "1234567890123",
+    "password1234",
+    "passwordpassword",
+    "qwertyuiopas",
+    "qwerty123456",
+    "1q2w3e4r5t6y",
+    "zaq12wsxcde3",
+    "iloveyou1234",
+    "haslo1234567",
+    "haslohaslo12",
+}
+
+
+class Registration(Credentials):
+    """A new account: stricter password rules than for logging in."""
+
+    password: Annotated[str, StringConstraints(min_length=12, max_length=256)]
+
+    @model_validator(mode="after")
+    def password_is_hard_to_guess(self):
+        password = self.password.casefold()
+        local_part = self.email.split("@")[0].casefold()
+        if len(local_part) >= 3 and local_part in password:
+            raise ValueError("Password must not contain your email")
+        if len(set(password)) < 4 or password in COMMON_PASSWORDS:
+            raise ValueError("Password is too easy to guess")
+        return self
+
+
 class UserOut(BaseModel):
     id: uuid.UUID
     email: str
@@ -96,7 +129,11 @@ class UserOut(BaseModel):
 
 class OpenRouterKeyUpdate(BaseModel):
     key: Annotated[
-        str, StringConstraints(strip_whitespace=True, pattern=r"^sk-or-\S{10,200}$")
+        str,
+        # "sk-or-v1-" and 64 lowercase hex digits; the length is checked first.
+        StringConstraints(
+            strip_whitespace=True, max_length=80, pattern=r"^sk-or-v1-[0-9a-f]{64}$"
+        ),
     ]
 
 

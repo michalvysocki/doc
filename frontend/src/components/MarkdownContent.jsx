@@ -75,7 +75,9 @@ function isSameOrigin(src) {
 function SafeImage(props) {
   const { src, alt, node: _node, ...rest } = props;
   const [shown, setShown] = useState(false);
-  if (!src || shown || isSameOrigin(src)) {
+  // No address left (e.g. a javascript: one was removed): show only the description.
+  if (!src) return alt ? <span className="text-faint">[{alt}]</span> : null;
+  if (shown || isSameOrigin(src)) {
     return <img src={src} alt={alt} referrerPolicy="no-referrer" {...rest} />;
   }
   let host = src;
@@ -109,6 +111,19 @@ function MarkdownContent({ children }) {
       components={{
         img: SafeImage,
         a: SafeLink,
+        // A fenced block with a language gets its own <pre> from SyntaxHighlighter;
+        // wrapping it in Markdown's <pre> as well would put a <div> inside <pre>.
+        pre(props) {
+          const { node, children, ...rest } = props;
+          const language = String(
+            node?.children?.[0]?.properties?.className ?? "",
+          );
+          return /language-\w+/.test(language) ? (
+            children
+          ) : (
+            <pre {...rest}>{children}</pre>
+          );
+        },
         code(props) {
           const { children, className, node: _node, ...rest } = props;
           const match = /language-(\w+)/.exec(className || "");
@@ -117,7 +132,6 @@ function MarkdownContent({ children }) {
               {...rest}
               language={match[1]}
               style={oneDark}
-              PreTag="div"
               customStyle={{
                 fontFamily: "var(--font-mono)",
                 margin: 0,

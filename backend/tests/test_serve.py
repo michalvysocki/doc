@@ -3,6 +3,8 @@ import importlib
 import pytest
 from fastapi.testclient import TestClient
 
+from src import main
+
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
@@ -31,11 +33,39 @@ def test_build_files_are_served(client):
 
 
 def test_api_is_under_prefix(client):
-    response = client.get("/api/openapi.json")
-    assert response.status_code == 200
-    assert "/courses" in response.json()["paths"]
+    # A body the API refuses before touching the database: the 422 comes from the API app.
+    response = client.post("/api/auth/login", json={})
+    assert response.status_code == 422
+
+
+def test_api_docs_are_off_by_default(monkeypatch):
+    monkeypatch.delenv("API_DOCS", raising=False)
+    assert main.api_docs_urls() == {
+        "docs_url": None,
+        "redoc_url": None,
+        "openapi_url": None,
+    }
+
+
+def test_api_docs_can_be_turned_on(monkeypatch):
+    monkeypatch.setenv("API_DOCS", "on")
+    assert main.api_docs_urls()["openapi_url"] == "/openapi.json"
 
 
 def test_path_outside_build_gets_index(client):
     response = client.get("/..%2F..%2Fsrc%2Fmain.py")
     assert response.text == "<p>index</p>"
+
+
+def test_security_headers_on_pages_files_and_api(client):
+    # /api/no-such-path: an answer of the API app itself (404), with no database.
+    for path in ["/", "/assets/app.js", "/api/no-such-path"]:
+        headers = client.get(path).headers
+        csp = headers["content-security-policy"]
+        assert "script-src 'self'" in csp
+        assert "frame-ancestors 'none'" in csp
+        assert "object-src 'none'" in csp
+        assert headers["x-content-type-options"] == "nosniff"
+        assert headers["x-frame-options"] == "DENY"
+        assert headers["referrer-policy"] == "strict-origin-when-cross-origin"
+        assert "max-age=" in headers["strict-transport-security"]

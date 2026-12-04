@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from src import main
 from src.chat import NothingToRetryError
-from src.openrouter import OpenRouterError
+from src.openrouter import DEFAULT_USER_MESSAGE, OpenRouterError
 from src.schemas import ChatMessageOut, ChatReply
 
 client = TestClient(main.app)
@@ -67,8 +67,27 @@ def test_model_failure_mid_stream_ends_with_an_error_event(monkeypatch):
 
     assert events_of(response)[-1] == {
         "type": "error",
-        "detail": "OpenRouter stream broke off",
+        "detail": DEFAULT_USER_MESSAGE,
     }
+
+
+def test_model_failure_details_stay_out_of_the_response(monkeypatch, caplog):
+    technical = (
+        "Request to OpenRouter failed: HTTPSConnectionPool(host='openrouter.ai', "
+        "port=443): Max retries exceeded with url: /api/v1/chat/completions"
+    )
+
+    def fail(topic_id):
+        raise OpenRouterError(technical)
+
+    monkeypatch.setattr(main, "create_explanation", fail)
+
+    response = client.post(f"/topics/{uuid.uuid4()}/explanation")
+
+    assert response.status_code == 502
+    assert response.json() == {"detail": DEFAULT_USER_MESSAGE}
+    assert "openrouter.ai" not in response.text
+    assert "HTTPSConnectionPool" in caplog.text  # the details go to the log
 
 
 def test_unexpected_failure_sends_a_general_error(monkeypatch):

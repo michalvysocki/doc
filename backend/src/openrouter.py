@@ -393,9 +393,37 @@ LINKS_SYSTEM_PROMPT = (
 )
 
 
-class OpenRouterError(Exception):
-    """Raised when a request to OpenRouter fails or returns an unexpected response."""
+# What the learner sees when OpenRouter fails; the details go only to the log.
+DEFAULT_USER_MESSAGE = "The AI service did not answer. Try again later."
+_STATUS_MESSAGES = {
+    401: "OpenRouter refused your key. Check it in settings.",
+    402: "Your OpenRouter account has no credits left.",
+    429: "OpenRouter is busy right now. Try again in a moment.",
+}
 
+
+class OpenRouterError(Exception):
+    """
+    Raised when a request to OpenRouter fails or returns an unexpected response.
+    str(error) is the technical detail for the log; user_message is what the
+    learner sees.
+    """
+
+    def __init__(self, message: str, user_message: str = DEFAULT_USER_MESSAGE):
+        super().__init__(message)
+        self.user_message = user_message
+
+
+def _status_error(status: int, message: str) -> OpenRouterError:
+    """An error for an error status from OpenRouter, with advice where there is some."""
+
+    return OpenRouterError(
+        f"OpenRouter returned {status}: {message}",
+        _STATUS_MESSAGES.get(status, DEFAULT_USER_MESSAGE),
+    )
+
+
+MISSING_KEY_MESSAGE = "Add your OpenRouter API key in settings to use the models"
 
 # The OpenRouter key of the user the current request is for (set in main.current_user).
 current_api_key: ContextVar[str | None] = ContextVar("current_api_key", default=None)
@@ -404,13 +432,15 @@ current_api_key: ContextVar[str | None] = ContextVar("current_api_key", default=
 class MissingApiKeyError(OpenRouterError):
     """Raised when the user has not saved an OpenRouter key yet."""
 
+    def __init__(self, message: str = MISSING_KEY_MESSAGE):
+        # The message is already meant for the learner and reveals nothing.
+        super().__init__(message, user_message=message)
+
 
 def _headers() -> dict[str, str]:
     api_key = current_api_key.get()
     if not api_key:
-        raise MissingApiKeyError(
-            "Add your OpenRouter API key in settings to use the models"
-        )
+        raise MissingApiKeyError()
     return {
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
@@ -440,7 +470,7 @@ def _post_to_openrouter(
 
     if not response.ok:
         message = data.get("error", {}).get("message", "Unknown error")
-        raise OpenRouterError(f"OpenRouter returned {response.status_code}: {message}")
+        raise _status_error(response.status_code, message)
 
     return data
 
@@ -476,9 +506,7 @@ def _stream_from_openrouter(
                 )
             except ValueError:
                 message = "Unknown error"
-            raise OpenRouterError(
-                f"OpenRouter returned {response.status_code}: {message}"
-            )
+            raise _status_error(response.status_code, message)
 
         # Server-sent events carry no charset, so requests would guess ISO-8859-1.
         response.encoding = "utf-8"
@@ -1340,30 +1368,3 @@ def grade_answer(question: str, grading_notes: str, answer: str) -> TaskGrade:
         name="task_grade",
         timeout=120,
     )
-
-
-if __name__ == "__main__":
-    sample_text = """
-    Sztuczna inteligencja (AI) oraz duże modele językowe (tzw. LLM) zrewolucjonizowały sposób, 
-    w jaki wchodzimy w interakcję z maszynami. Jeszcze dekadę temu wygenerowanie płynnego, 
-    sensownego tekstu przez komputer wydawało się mrzonką. Dzisiaj algorytmy są w stanie pisać eseje, 
-    analizować dane i programować. Modele te uczą się na potężnych zbiorach danych, które obejmują 
-    m.in. artykuły naukowe, książki oraz zasoby internetowe.
-        
-    Jednakże, mimo swojej imponującej wiedzy, modele językowe mają pewne fundamentalne ograniczenia. 
-    Przede wszystkim nie posiadają one domyślnego dostępu do wiedzy w czasie rzeczywistym. 
-    Mają również tendencję do tzw. halucynacji, czyli zmyślania faktów w bardzo przekonujący sposób. 
-    Rozwiązaniem tego problemu jest architektura RAG (Retrieval-Augmented Generation). 
-    Pozwala ona na dynamiczne przeszukiwanie zewnętrznych baz danych, np. dokumentów firmowych, 
-    zanim model wygeneruje ostateczną odpowiedź dla użytkownika.
-        
-    W procesie tym kluczową rolę odgrywają wektorowe bazy danych, takie jak ChromaDB czy Qdrant. 
-    Zanim jednak jakikolwiek tekst trafi do bazy, musi zostać starannie podzielony na mniejsze fragmenty. 
-    Każdy taki fragment jest następnie zamieniany na ciąg liczb, czyli wektor osadzeń (embedding). 
-    Dzięki temu, gdy użytkownik zadaje pytanie o godz. 14:30 dotyczące specyfikacji tajnego projektu, 
-    system może błyskawicznie odnaleźć odpowiedni paragraf. To właśnie precyzyjne cięcie tekstu 
-    gwarantuje, że model otrzyma właściwy kontekst i odpowie bezbłędnie.
-    """
-
-    result = get_embeddings([sample_text])
-    print(len(result))

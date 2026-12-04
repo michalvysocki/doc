@@ -5,12 +5,20 @@ export function fileContentUrl(fileUuid) {
   return `${API_URL}/files/${fileUuid}/content`;
 }
 
+// Shown when the server gives no message of its own.
+const STATUS_MESSAGES = {
+  413: "The file is too large.",
+  429: "Too many attempts. Wait a moment and try again.",
+  500: "Something went wrong on the server. Try again later.",
+  502: "The AI service did not answer. Try again later.",
+  503: "The server is not available right now. Try again later.",
+};
+
 async function responseError(response) {
   const errorData = await response.json().catch(() => ({}));
+  if (typeof errorData.detail === "string") return new Error(errorData.detail);
   return new Error(
-    typeof errorData.detail === "string"
-      ? errorData.detail
-      : `Request failed: ${response.status}`,
+    STATUS_MESSAGES[response.status] ?? `Request failed (${response.status}).`,
   );
 }
 
@@ -23,10 +31,18 @@ export function setUnauthorizedHandler(handler) {
 
 // The login cookie is sent with every request (locally the API is on another port).
 async function request(path, options) {
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    credentials: "include",
-  });
+  let response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      credentials: "include",
+    });
+  } catch {
+    // No answer at all (offline, server down): fetch only says "Failed to fetch".
+    throw new Error(
+      "Cannot reach the server. Check your connection and try again.",
+    );
+  }
   // /auth/ answers 401 on purpose (not logged in yet, wrong password).
   if (response.status === 401 && !path.startsWith("/auth/")) onUnauthorized?.();
   return response;
@@ -40,6 +56,15 @@ export async function fetchJson(path, options) {
   if (response.status === 204) return null;
 
   return response.json();
+}
+
+// A damaged line of a stream becomes a readable error instead of a SyntaxError.
+function parseEvent(line) {
+  try {
+    return JSON.parse(line);
+  } catch {
+    throw new Error("The server sent a damaged answer. Try again.");
+  }
 }
 
 // Reads a response streamed as JSON lines (NDJSON) and calls onEvent for every line.
@@ -58,8 +83,8 @@ export async function streamJson(path, options, onEvent) {
     // The last piece may be a line that has not fully arrived yet.
     buffer = lines.pop();
     for (const line of lines) {
-      if (line.trim()) onEvent(JSON.parse(line));
+      if (line.trim()) onEvent(parseEvent(line));
     }
   }
-  if (buffer.trim()) onEvent(JSON.parse(buffer));
+  if (buffer.trim()) onEvent(parseEvent(buffer));
 }

@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import {
   KeyRound,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  ShieldCheck,
   Trash2,
   UserRound,
 } from "lucide-react";
@@ -193,6 +195,15 @@ function Sidebar({
             ))}
           </nav>
 
+          <div className="border-t border-line p-3">
+            <Link
+              to="/security-demo"
+              className="w-full flex items-center gap-2 rounded-md px-3 py-2 type-label text-ink hover:bg-line"
+            >
+              <ShieldCheck size={16} className="text-accent" />
+              Security demo
+            </Link>
+          </div>
           <AboutMePanel
             isOpen={isAboutOpen}
             onToggle={() => setIsAboutOpen((prev) => !prev)}

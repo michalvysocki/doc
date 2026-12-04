@@ -1,6 +1,7 @@
 import contextvars
 import json
 import logging
+import math
 import os
 import queue
 import threading
@@ -19,12 +20,14 @@ from fastapi import (
     UploadFile,
 )
 from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
+from . import login_limits
 from .api_keys import get_openrouter_key, key_hint, set_openrouter_key
 from .chat import (
     ChatEvent,
@@ -100,6 +103,7 @@ from .schemas import (
     OpenRouterKeyOut,
     OpenRouterKeyUpdate,
     PendingRegenerationOut,
+    Registration,
     ReviewTaskOut,
     TaskOut,
     TopicDeletionOut,
@@ -148,7 +152,69 @@ SESSION_COOKIE = "doc_session"
 # Over plain http in development the cookie cannot be Secure; set to "true" when deployed with https.
 COOKIE_SECURE = os.getenv("COOKIE_SECURE") == "true"
 
-app = FastAPI()
+
+def api_docs_urls() -> dict[str, str | None]:
+    """
+    Addresses of the interactive API docs, or None for each when they are off.
+    They are off unless API_DOCS=on (set for local development in
+    docker-compose.yml): in production they would show every endpoint and
+    schema to anyone.
+    """
+
+    enabled = os.getenv("API_DOCS") == "on"
+    return {
+        "docs_url": "/docs" if enabled else None,
+        "redoc_url": "/redoc" if enabled else None,
+        "openapi_url": "/openapi.json" if enabled else None,
+    }
+
+
+app = FastAPI(**api_docs_urls())
+
+# What the learner sees for each kind of refused value; others get "has an invalid value".
+_VALIDATION_MESSAGES = {
+    "missing": "is required",
+    "string_too_short": "must have at least {min_length} characters",
+    "string_too_long": "must have at most {max_length} characters",
+    "string_pattern_mismatch": "has a wrong format",
+}
+
+
+def validation_message(errors) -> str:
+    """
+    One readable sentence for refused input, e.g. "Password must have at least
+    8 characters." The entered values (a password too) and the server's
+    patterns are never sent back.
+    """
+
+    parts = []
+    for error in errors:
+        if error["type"] == "value_error":
+            # Our own validators' messages (schemas.py), written for the learner.
+            parts.append(f"{error['ctx']['error']}.")
+            continue
+        name = error["loc"][-1] if error["loc"] else None
+        field = (
+            name.replace("_", " ").capitalize() if isinstance(name, str) else "Request"
+        )
+        template = _VALIDATION_MESSAGES.get(error["type"], "has an invalid value")
+        parts.append(f"{field} {template.format(**error.get('ctx', {}))}.")
+    return " ".join(parts)
+
+
+@app.exception_handler(RequestValidationError)
+async def refused_input(_request, exc: RequestValidationError) -> JSONResponse:
+    return JSONResponse(
+        status_code=422, content={"detail": validation_message(exc.errors())}
+    )
+
+
+def _public(error: OpenRouterError) -> str:
+    """The learner's message for a failed model request; the details go to the log."""
+
+    logger.warning("OpenRouter request failed: %s", error)
+    return error.user_message
+
 
 # Only the frontend may send requests with the login cookie.
 origins = os.getenv("FRONTEND_ORIGINS", "http://localhost:5173").split(",")
@@ -227,7 +293,7 @@ def owned_regeneration(regeneration_id: uuid.UUID, user_id: CurrentUser) -> None
 
 
 @app.post("/auth/register", response_model=UserOut, status_code=201)
-def register(credentials: Credentials, response: Response):
+def register(credentials: Registration, response: Response):
     try:
         user_id = create_user(credentials.email, credentials.password)
     except EmailTakenError as e:
@@ -240,11 +306,28 @@ def register(credentials: Credentials, response: Response):
 
 @app.post("/auth/login", response_model=UserOut)
 def login(credentials: Credentials, response: Response):
+    email = normalize_email(credentials.email)
+    masked = login_limits.mask_email(email)
+
+    wait = login_limits.retry_after(email)
+    if wait is not None:
+        logger.warning("Login refused for %s: too many failed attempts", masked)
+        raise HTTPException(
+            status_code=429,
+            detail=f"Too many failed logins. Try again in {math.ceil(wait / 60)} min.",
+            headers={"Retry-After": str(wait)},
+        )
+
     user_id = authenticate(credentials.email, credentials.password)
     if user_id is None:
+        login_limits.record_failure(email)
+        logger.warning("Failed login for %s", masked)
         raise HTTPException(status_code=401, detail="Wrong email or password")
+
+    login_limits.clear(email)
+    logger.info("User %s logged in", user_id)
     _set_session_cookie(response, start_session(user_id))
-    return UserOut(id=user_id, email=normalize_email(credentials.email))
+    return UserOut(id=user_id, email=email)
 
 
 @app.post("/auth/logout", status_code=204)
@@ -276,7 +359,7 @@ def parse_file(
     except FileParsingError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     except OpenRouterError as e:
-        raise HTTPException(status_code=502, detail=str(e)) from e
+        raise HTTPException(status_code=502, detail=_public(e)) from e
 
     try:
         file_uuid = add_document(
@@ -290,7 +373,7 @@ def parse_file(
     except DocumentTooLargeError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     except OpenRouterError as e:
-        raise HTTPException(status_code=502, detail=str(e)) from e
+        raise HTTPException(status_code=502, detail=_public(e)) from e
 
     return {"filename": file.filename, "file_uuid": file_uuid}
 
@@ -332,7 +415,9 @@ def create_course(
     try:
         request = CourseCreate(initial_prompt=initial_prompt)
     except ValidationError as e:
-        raise HTTPException(status_code=422, detail=e.errors()) from e
+        raise HTTPException(
+            status_code=422, detail=validation_message(e.errors())
+        ) from e
     files = files or []
     if len(files) > MAX_FILES_PER_COURSE:
         raise HTTPException(
@@ -353,8 +438,12 @@ def create_course(
             on_status(f"Reading {filename} ({number}/{len(uploads)})…")
             try:
                 parsed = prepare_upload(filename, content_type, data)
-            except (FileParsingError, OpenRouterError) as e:
+            except FileParsingError as e:
                 raise type(e)(f"{filename}: {e}") from e
+            except OpenRouterError as e:
+                raise OpenRouterError(
+                    f"{filename}: {e}", f"{filename}: {e.user_message}"
+                ) from e
             texts.append((filename, parsed))
 
         if texts:
@@ -484,7 +573,7 @@ def post_topic_explanation(topic_id: uuid.UUID):
     try:
         topic = create_explanation(topic_id)
     except OpenRouterError as e:
-        raise HTTPException(status_code=502, detail=str(e)) from e
+        raise HTTPException(status_code=502, detail=_public(e)) from e
 
     if topic is None:
         raise HTTPException(status_code=404, detail="Topic not found")
@@ -524,7 +613,7 @@ def _stream_events(
             for event in events:
                 yield _event_line(event)
         except OpenRouterError as e:
-            yield _event_line({"type": "error", "detail": str(e)})
+            yield _event_line({"type": "error", "detail": _public(e)})
         except Exception:
             logger.exception("Chat stream failed")
             yield _event_line(
@@ -554,8 +643,10 @@ def _run_with_status(work: Callable[[StatusCallback], Any]) -> Iterator[ChatEven
     def run() -> None:
         try:
             events.put({"type": "done", "course": work(status)})
-        except (FileParsingError, DocumentTooLargeError, OpenRouterError) as e:
+        except (FileParsingError, DocumentTooLargeError) as e:
             events.put({"type": "error", "detail": str(e)})
+        except OpenRouterError as e:
+            events.put({"type": "error", "detail": _public(e)})
         except Exception:
             logger.exception("Creating a course failed")
             events.put(
@@ -627,7 +718,7 @@ def post_tasks(topic_id: uuid.UUID):
             status_code=409, detail="The lesson has not been generated yet"
         ) from e
     except OpenRouterError as e:
-        raise HTTPException(status_code=502, detail=str(e)) from e
+        raise HTTPException(status_code=502, detail=_public(e)) from e
 
     if tasks is None:
         raise HTTPException(status_code=404, detail="Topic not found")
@@ -645,7 +736,7 @@ def post_attempt(task_id: uuid.UUID, request: AttemptCreate):
     try:
         attempt = submit_attempt(task_id, request.answer)
     except OpenRouterError as e:
-        raise HTTPException(status_code=502, detail=str(e)) from e
+        raise HTTPException(status_code=502, detail=_public(e)) from e
 
     if attempt is None:
         raise HTTPException(status_code=404, detail="Task not found")
@@ -669,7 +760,7 @@ def post_follow_up(attempt_id: int):
             status_code=409, detail="The lesson has not been generated yet"
         ) from e
     except OpenRouterError as e:
-        raise HTTPException(status_code=502, detail=str(e)) from e
+        raise HTTPException(status_code=502, detail=_public(e)) from e
 
     if task is None:
         raise HTTPException(status_code=404, detail="Attempt not found")
@@ -686,7 +777,7 @@ def post_grade(attempt_id: int):
     try:
         attempt = grade_attempt(attempt_id)
     except OpenRouterError as e:
-        raise HTTPException(status_code=502, detail=str(e)) from e
+        raise HTTPException(status_code=502, detail=_public(e)) from e
 
     if attempt is None:
         raise HTTPException(status_code=404, detail="Attempt not found")
@@ -848,7 +939,7 @@ def post_confirm_regeneration(regeneration_id: uuid.UUID):
             status_code=409, detail="The lesson has not been generated yet"
         ) from e
     except OpenRouterError as e:
-        raise HTTPException(status_code=502, detail=str(e)) from e
+        raise HTTPException(status_code=502, detail=_public(e)) from e
 
     if proposal is None:
         raise HTTPException(status_code=404, detail="Regeneration not found")

@@ -314,18 +314,3 @@ def get_course_document_ids(
 
     with SessionLocal() as session:
         return list(session.scalars(select(Document.id).where(condition)))
-
-
-if __name__ == "__main__":
-    query = "Czym jest architektura RAG i jakie problemy rozwiązuje?"
-
-    with SessionLocal() as session:
-        file_uuids = list(session.scalars(select(Document.id)).all())
-
-    found = retrieve_chunks(query, file_uuids)
-    for i, result in enumerate(found, 1):
-        print(f"\n Result: {i} | Distance: {result['distance']:.4f}")
-        print(
-            f"File: {result['metadata']['filename']} | Chunk: {result['metadata']['chunk_index']}"
-        )
-        print(f"Text: {result['text'][:150]}")
